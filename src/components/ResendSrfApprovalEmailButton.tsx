@@ -18,6 +18,7 @@ import type { SRFRequest } from "@/contexts/AppContext";
 import { srfApi } from "@/services/api";
 import { getDisplayId } from "@/utils/displayId";
 import { getScmRole } from "@/utils/scmRole";
+import { getSrfRequesterDisplayName } from "@/utils/srfRequester";
 
 const ALLOWED_ROLES = ["supply_chain_director", "supply_chain", "admin"];
 const NOT_APPROVED_STAGES = ["", "supply_chain_director_review", "rejected"];
@@ -40,6 +41,10 @@ export function ResendSrfApprovalEmailButton({ srf }: { srf: SRFRequest }) {
     !NOT_APPROVED_STAGES.includes(stage);
 
   if (!visible) return null;
+
+  // `requester` is typed as a string, but SRFs taken straight from the API
+  // (e.g. the Procurement page) carry it as an object { id, name, email }.
+  const requesterName = getSrfRequesterDisplayName(srf);
 
   const send = async () => {
     setSending(true);
@@ -75,7 +80,7 @@ export function ResendSrfApprovalEmailButton({ srf }: { srf: SRFRequest }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Resend approval email?</AlertDialogTitle>
           <AlertDialogDescription>
-            {srf.requester && srf.requester !== "—" ? srf.requester : "The requester"} will get
+            {requesterName !== "—" ? requesterName : "The requester"} will get
             the &quot;SRF Approved&quot; email for {getDisplayId(srf)} again. Use this only if
             they never received it.
           </AlertDialogDescription>
