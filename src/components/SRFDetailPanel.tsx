@@ -5,7 +5,7 @@ import { SRFProgressTracker } from "@/components/SRFProgressTracker";
 import { getDisplayId } from "@/utils/displayId";
 import { getSrfRequesterDisplayName } from "@/utils/srfRequester";
 import { formatMRFDate } from "@/utils/dateUtils";
-import { getSrfStatusBadgeClass } from "@/utils/srfStatusBadge";
+import { getSrfStatusBadgeClass, SRF_STATUS_LABELS } from "@/utils/srfStatusBadge";
 import type { SRFRequest } from "@/contexts/AppContext";
 import type { SRF } from "@/types";
 import { AttachmentList } from "@/components/attachments/AttachmentList";
@@ -75,6 +75,13 @@ export function SRFDetailPanel({
     workflowHint = "Process Complete";
   } else if (normalized === "rejected") {
     workflowHint = "Request Rejected - Please create a new SRF";
+  }
+
+  // The backend keeps status "Pending" after Supply Chain Director approval and
+  // only moves current_stage on, so prefer the stage whenever it is a known one.
+  const stageLabel = SRF_STATUS_LABELS[String(detail.currentStage || "").trim().toLowerCase()];
+  if (normalized !== "rejected" && stageLabel) {
+    workflowHint = stageLabel;
   }
 
   return (

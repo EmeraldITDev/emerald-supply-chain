@@ -36,6 +36,7 @@ export const Projects = lazyPage(() => import("@/pages/Projects"));
 export const VendorPortal = lazyPage(() => import("@/pages/VendorPortal"));
 export const VendorRegistrationSuccess = lazyPage(() => import("@/pages/VendorRegistrationSuccess"));
 export const MRFDetailPage = lazyPage(() => import("@/pages/details/MRFDetailPage"));
+export const SRFDetailPage = lazyPage(() => import("@/pages/details/SRFDetailPage"));
 export const PODetailPage = lazyPage(() => import("@/pages/details/PODetailPage"));
 export const RFQDetailPage = lazyPage(() => import("@/pages/details/RFQDetailPage"));
 export const TripDetailPage = lazyPage(() => import("@/pages/details/TripDetailPage"));

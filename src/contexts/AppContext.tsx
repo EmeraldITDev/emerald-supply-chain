@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback } from "react";
 import { mrfApi, srfApi, rfqApi } from "@/services/api";
 import { normalizeQuotation } from "@/utils/normalizeQuotation";
-import { getSrfRequesterDisplayName } from "@/utils/srfRequester";
+import { toSrfRequest } from "@/utils/srfRequest";
 import { mrfCurrency } from "@/utils/currency";
 import type { MRF, SRF, RFQ as RFQType } from "@/types";
 
@@ -396,32 +396,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       if (response.success && response.data) {
         const rawData = Array.isArray(response.data) ? response.data : (response.data as any)?.data || (response.data as any)?.srfs || [];
         // Convert API SRF type to AppContext SRFRequest type
-        const converted = rawData.map((srf: any) => ({
-          id: String(srf.id ?? ""),
-          formatted_id: srf.formatted_id,
-          formattedId: srf.formattedId,
-          legacy_id: srf.legacy_id,
-          legacyId: srf.legacyId,
-          title: srf.title,
-          serviceType: srf.service_type || srf.serviceType || "",
-          description: srf.description,
-          duration: srf.duration || "",
-          estimatedCost: String(srf.estimated_cost || srf.estimatedCost || 0),
-          urgency: String(srf.urgency).toLowerCase(),
-          justification: srf.justification,
-          status: srf.status,
-          date:
-            srf.createdAt ||
-            srf.created_at ||
-            srf.date ||
-            "",
-          requester: getSrfRequesterDisplayName(srf),
-          department: srf.department,
-          currentStage: srf.current_stage || srf.currentStage,
-          workflowState: srf.workflow_state || srf.workflowState,
-          createdAt: srf.createdAt || srf.created_at,
-          updatedAt: srf.updatedAt || srf.updated_at,
-        }));
+        const converted = rawData.map(toSrfRequest);
         setSrfRequests(converted);
       }
     } catch (error) {

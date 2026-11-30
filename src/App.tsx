@@ -49,6 +49,7 @@ import {
   VendorPortal,
   VendorRegistrationSuccess,
   MRFDetailPage,
+  SRFDetailPage,
   PODetailPage,
   RFQDetailPage,
   TripDetailPage,
@@ -137,6 +138,7 @@ const AppRoutes = () => {
           <Route path="/vendor-portal" element={<VendorPortal />} />
           <Route path="/vendor-registration-success" element={<VendorRegistrationSuccess />} />
           <Route path="/mrfs/:id" element={<ProtectedRoute><MRFDetailPage /></ProtectedRoute>} />
+          <Route path="/srfs/:id" element={<ProtectedRoute><SRFDetailPage /></ProtectedRoute>} />
           <Route path="/pos/:id" element={<ProtectedRoute><PODetailPage /></ProtectedRoute>} />
           <Route path="/rfqs/:id" element={<ProtectedRoute><RFQDetailPage /></ProtectedRoute>} />
           <Route path="/trip-requests/:id" element={<ProtectedRoute><TripRequestDetailPage /></ProtectedRoute>} />
