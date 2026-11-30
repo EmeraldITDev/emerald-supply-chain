@@ -9,6 +9,7 @@ import { getSrfStatusBadgeClass, SRF_STATUS_LABELS } from "@/utils/srfStatusBadg
 import type { SRFRequest } from "@/contexts/AppContext";
 import type { SRF } from "@/types";
 import { AttachmentList } from "@/components/attachments/AttachmentList";
+import { ResendSrfApprovalEmailButton } from "@/components/ResendSrfApprovalEmailButton";
 
 function detailToTrackerSrf(detail: SRFRequest): SRF {
   const u = String(detail.urgency || "medium").toLowerCase();
@@ -158,6 +159,7 @@ export function SRFDetailPanel({
             <p className="text-sm font-medium mb-1">Current Step</p>
             <p className="text-sm text-muted-foreground">{workflowHint}</p>
           </div>
+          <ResendSrfApprovalEmailButton srf={detail} />
         </div>
       </div>
 

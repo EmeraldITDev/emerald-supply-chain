@@ -1914,6 +1914,15 @@ export const srfApi = {
    * Body: optional `remarks` only; Laravel ignores `action` if present.
    * Success: HTTP 200 with bare `presentSrf()` JSON (no `{ success, data }` wrapper) — `apiRequest` treats that as `data` when the object has no `data` key.
    */
+  // Manual resend of the requester "SRF Approved" email (SCD/admin). Removable
+  // together with ResendSrfApprovalEmailButton.
+  resendApprovalEmail: async (id: string): Promise<ApiResponse<{ recipient: string }>> => {
+    return apiRequest<{ recipient: string }>(
+      `/srfs/${encodeURIComponent(id)}/resend-approval-email`,
+      { method: 'POST' },
+    );
+  },
+
   supplyChainDirectorApprove: async (id: string, remarks?: string): Promise<ApiResponse<SRF>> => {
     const trimmed = remarks?.trim();
     const body: { remarks?: string } = {};
