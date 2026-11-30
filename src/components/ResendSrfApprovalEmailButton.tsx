@@ -20,11 +20,11 @@ import { getDisplayId } from "@/utils/displayId";
 import { getScmRole } from "@/utils/scmRole";
 import { getSrfRequesterDisplayName } from "@/utils/srfRequester";
 
-const ALLOWED_ROLES = ["supply_chain_director", "supply_chain", "admin"];
+const ALLOWED_ROLES = ["supply_chain_director", "supply_chain", "procurement_manager", "admin"];
 const NOT_APPROVED_STAGES = ["", "supply_chain_director_review", "rejected"];
 
 /**
- * Lets the Supply Chain Director or an admin resend the requester's
+ * Lets the Supply Chain Director, a Procurement Manager or an admin resend the requester's
  * "SRF Approved" email for an SRF that was approved before that email existed.
  * Self-contained so it can be removed by deleting this file, its one use in
  * SRFDetailPanel and srfApi.resendApprovalEmail.
