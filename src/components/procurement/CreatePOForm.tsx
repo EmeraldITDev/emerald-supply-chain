@@ -492,6 +492,14 @@ export function CreatePOForm({
           trigger_condition?: string;
           triggerCondition?: string;
         }>;
+        items?: Array<{
+          itemName?: string;
+          item_name?: string;
+          description?: string | null;
+          specifications?: string | null;
+          quantity?: number | string;
+          unit?: string;
+        }>;
       };
       setMrf(m);
 
@@ -1306,6 +1314,7 @@ export function CreatePOForm({
       // under that supplier card belongs on the PO (and in its VAT totals).
       const supplierRows = resolveSelectedSupplier(rows, vendors).supplierRows as PriceComparisonRow[];
       const lineSource = supplierRows.length > 0 ? supplierRows : rows;
+      const authoritativeItems = Array.isArray(mrf?.items) ? mrf.items : [];
       const payload = buildPayload();
       const updateRes = await poApi.update(mrfId, {
         title: payload.title,
@@ -1324,13 +1333,17 @@ export function CreatePOForm({
         discountType: payload.discount_type ?? null,
         discountValue: payload.discount_value ?? null,
         currency: payload.currency,
-        items: lineSource.map((r) => ({
-          itemName: r.item_description || 'Item',
-          description: r.item_description || '',
+        items: lineSource.map((r, index) => {
+          const item = authoritativeItems[index];
+          return {
+          itemName: item?.itemName || item?.item_name || 'Item',
+          description: item?.description || '',
+          specifications: item?.specifications || '',
           quantity: Number(r.quantity) || 1,
           unitPrice: Number(r.unit_price) || 0,
           taxRate: parseTaxRate(r.tax_rate),
-        })),
+          };
+        }),
       });
       if (!updateRes.success) {
         if (updateRes.fieldErrors) {

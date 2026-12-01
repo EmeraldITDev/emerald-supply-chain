@@ -215,6 +215,9 @@ export interface MRF {
 export interface LineItem {
   id?: string;
   itemName: string;
+  item_name?: string;
+  description?: string | null;
+  specifications?: string | null;
   quantity: number;
   unit: string;
   budgetAmount: number;
