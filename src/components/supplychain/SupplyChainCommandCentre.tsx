@@ -283,6 +283,7 @@ export const SupplyChainCommandCentre = ({
       }),
     [pendingMrfs, pendingSrfs, pendingTrips, vendorRegistrations, pendingPOs],
   );
+  const busyAll = loading || mrfsLoading;
 
   useEffect(() => {
     if (!focusPo) return;
@@ -456,8 +457,6 @@ export const SupplyChainCommandCentre = ({
 
   const filtered = (kind: "all" | ApprovalKind) =>
     kind === "all" ? queue : queue.filter((i) => i.kind === kind);
-
-  const busyAll = loading || mrfsLoading;
 
   /* ---------------- Render ---------------- */
 
