@@ -1,10 +1,9 @@
 import { ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
+import { BackButton } from "@/components/navigation/BackButton";
 
 interface EntityDetailShellProps {
   title: string;
@@ -31,22 +30,9 @@ export function EntityDetailShell({
   notFoundLabel = "Record not found",
   children,
 }: EntityDetailShellProps) {
-  const navigate = useNavigate();
-
-  // Prefer returning to wherever the user came from (dashboard, list, search),
-  // falling back to the canonical section only on direct/deep-link entry.
-  const historyIndex = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-  const canGoBack = historyIndex > 0;
-
   const header = (
     <div className="flex items-center gap-4">
-      <Button
-        variant="ghost"
-        onClick={() => (canGoBack ? navigate(-1) : navigate(backTo))}
-      >
-        <ArrowLeft className="mr-2 h-4 w-4" />
-        {canGoBack ? "Back" : backLabel}
-      </Button>
+      <BackButton fallbackTo={backTo} label={backLabel} />
     </div>
   );
 

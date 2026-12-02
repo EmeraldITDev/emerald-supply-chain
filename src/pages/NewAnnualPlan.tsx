@@ -9,8 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, ArrowLeft, Calendar } from "lucide-react";
+import { Plus, Trash2, Calendar } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { BackButton } from "@/components/navigation/BackButton";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 
 interface AnnualPlanItemForm {
   category: string;
@@ -26,6 +28,7 @@ const NewAnnualPlan = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { addAnnualPlan } = useApp();
+  const { goBack } = useBackNavigation("/department");
 
   const currentYear = new Date().getFullYear();
   const [year, setYear] = useState(currentYear + 1);
@@ -105,9 +108,7 @@ const NewAnnualPlan = () => {
     <DashboardLayout>
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/department")}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
+          <BackButton fallbackTo="/department" />
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Annual Procurement Plan</h1>
             <p className="text-muted-foreground">
@@ -275,7 +276,7 @@ const NewAnnualPlan = () => {
           </Card>
 
           <div className="flex justify-end gap-4">
-            <Button type="button" variant="outline" onClick={() => navigate("/department")}>
+            <Button type="button" variant="outline" onClick={goBack}>
               Cancel
             </Button>
             <Button type="submit">

@@ -8,6 +8,7 @@ import { MyTripRequestsList } from "@/components/logistics/MyTripRequestsList";
 import { useAuth } from "@/contexts/AuthContext";
 import { canCreateTripRequest } from "@/utils/tripRequestAccess";
 import { getScmRole, formatScmRoleLabel } from "@/utils/scmRole";
+import { BackButton } from "@/components/navigation/BackButton";
 
 const TripRequest = () => {
   const { user } = useAuth();
@@ -22,6 +23,7 @@ const TripRequest = () => {
     <DashboardLayout>
       <div className="max-w-2xl mx-auto space-y-6">
         <div>
+          <BackButton fallbackTo="/logistics" className="-ml-3 mb-2" />
           <h1 className="text-2xl font-bold tracking-tight">Trip Request</h1>
           <p className="text-muted-foreground text-sm mt-1">
             Request travel for business purposes. Choose within state or outside state and book

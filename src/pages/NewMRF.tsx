@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import DashboardLayout from "@/components/layout/DashboardLayout";
-import { ArrowLeft, AlertCircle, Loader2, Cloud, Plus, Trash2, X } from "lucide-react";
+import { AlertCircle, Loader2, Cloud, Plus, Trash2, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth, isEmployeeRole } from "@/contexts/AuthContext";
 import { type MRFRequest } from "@/contexts/AppContext";
@@ -19,12 +19,15 @@ import type { LineItem } from "@/types";
 import { getScmRole, formatScmRoleLabel, hasAdminAccess } from "@/utils/scmRole";
 import { MultiFileDropzone } from "@/components/attachments/MultiFileDropzone";
 import { PO_CURRENCY_OPTIONS, currencySymbol, mrfCurrency } from "@/utils/currency";
+import { BackButton } from "@/components/navigation/BackButton";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 
 const NewMRF = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
+  const { goBack } = useBackNavigation(location.pathname.startsWith("/procurement/") ? "/procurement" : "/dashboard");
 
   const role = getScmRole(user);
   const canCreateMrf =
@@ -406,14 +409,10 @@ const NewMRF = () => {
     <DashboardLayout>
       <div className="space-y-6 max-w-3xl">
         <div>
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/dashboard")}
+          <BackButton
+            fallbackTo={location.pathname.startsWith("/procurement/") ? "/procurement" : "/dashboard"}
             className="mb-4"
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Dashboard
-          </Button>
+          />
           <h1 className="text-3xl font-bold tracking-tight">
             {isResubmission ? "Resubmit Material Request Form" : "New Material Request Form"}
           </h1>
@@ -796,7 +795,7 @@ const NewMRF = () => {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigate("/dashboard")}
+                  onClick={goBack}
                   disabled={isSubmitting}
                 >
                   Cancel

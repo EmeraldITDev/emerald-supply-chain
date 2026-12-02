@@ -1,15 +1,15 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useApp } from "@/contexts/AppContext";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Calendar, User, FileText, Package } from "lucide-react";
+import { Calendar, User, FileText, Package } from "lucide-react";
+import { BackButton } from "@/components/navigation/BackButton";
 import { format } from "date-fns";
 
 const MRNDetail = () => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { mrns } = useApp();
 
   const mrn = mrns.find(m => m.id === id);
@@ -19,10 +19,7 @@ const MRNDetail = () => {
       <DashboardLayout>
         <div className="space-y-6">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" onClick={() => navigate("/dashboard")}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back
-            </Button>
+            <BackButton fallbackTo="/dashboard" />
           </div>
           <Card>
             <CardContent className="py-12">
@@ -57,10 +54,7 @@ const MRNDetail = () => {
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center gap-4">
-          <Button variant="ghost" onClick={() => navigate("/dashboard")}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Dashboard
-          </Button>
+          <BackButton fallbackTo="/department" label="Back to Department" />
         </div>
 
         {/* MRN Overview */}

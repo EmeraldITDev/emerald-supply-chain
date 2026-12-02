@@ -12,8 +12,8 @@ import { vendorApi } from "@/services/api";
 import { VendorRegistration } from "@/types";
 import { formatVendorCategoryDisplay, pickCategoryOtherFromUnknown } from "@/utils/vendorCategoriesApi";
 import { VENDOR_DOCUMENT_REQUIREMENTS, VendorDocument } from "@/types/vendor-registration";
+import { BackButton } from "@/components/navigation/BackButton";
 import {
-  ArrowLeft,
   Building2,
   Mail,
   Phone,
@@ -451,9 +451,7 @@ const VendorRegistrationReview = () => {
         <div className="text-center py-12">
           <AlertTriangle className="h-12 w-12 mx-auto text-destructive mb-4" />
           <h2 className="text-xl font-semibold">Registration Not Found</h2>
-          <Button className="mt-4" onClick={() => navigate("/vendors")}>
-            <ArrowLeft className="h-4 w-4 mr-2" /> Back to Vendors
-          </Button>
+          <BackButton fallbackTo="/vendors" className="mt-4" label="Back to Vendors" />
         </div>
       </DashboardLayout>
     );
@@ -469,9 +467,7 @@ const VendorRegistrationReview = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" onClick={() => navigate(-1)}>
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
+            <BackButton fallbackTo="/vendors" variant="outline" size="icon" />
             <div>
               <h1 className="text-2xl font-bold tracking-tight">{registration?.companyName || "Vendor Registration"}</h1>
               <p className="text-sm text-muted-foreground">Vendor Registration Review</p>

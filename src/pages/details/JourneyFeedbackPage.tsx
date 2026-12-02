@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { journeysApi } from "@/services/logisticsApi";
 import type { Journey, JourneyFeedbackStatus } from "@/types/logistics";
+import { BackButton } from "@/components/navigation/BackButton";
 
 const STATUS_OPTIONS: Array<{ value: JourneyFeedbackStatus; label: string }> = [
   { value: "satisfactory", label: "Satisfactory" },
@@ -30,7 +31,6 @@ const STATUS_OPTIONS: Array<{ value: JourneyFeedbackStatus; label: string }> = [
  */
 export default function JourneyFeedbackPage() {
   const { id = "" } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { toast } = useToast();
   const [journey, setJourney] = useState<Journey | null>(null);
   const [loading, setLoading] = useState(true);
@@ -88,6 +88,7 @@ export default function JourneyFeedbackPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-10">
+      <BackButton fallbackTo="/logistics" className="mb-4" />
       <Card>
         <CardHeader>
           <CardTitle>Trip feedback</CardTitle>
@@ -113,9 +114,7 @@ export default function JourneyFeedbackPage() {
               <p className="text-sm text-muted-foreground">
                 Thanks for helping us improve staff travel.
               </p>
-              <Button variant="outline" onClick={() => navigate("/logistics")}>
-                Back to Logistics
-              </Button>
+              <BackButton fallbackTo="/logistics" label="Back to Logistics" />
             </div>
           ) : (
             <>

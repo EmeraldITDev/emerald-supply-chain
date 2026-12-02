@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import DashboardLayout from "@/components/layout/DashboardLayout";
-import { ArrowLeft, Loader2, X, Cloud, Plus, Trash2 } from "lucide-react";
+import { Loader2, X, Cloud, Plus, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth, isEmployeeRole } from "@/contexts/AuthContext";
 import { srfApi } from "@/services/api";
@@ -18,12 +18,15 @@ import type { LineItem } from "@/types";
 import { normalizeFleetVehicle, displayFleetVehiclePlate } from "@/utils/normalizeFleetVehicle";
 import { getScmRole, formatScmRoleLabel, hasAdminAccess } from "@/utils/scmRole";
 import { MultiFileDropzone } from "@/components/attachments/MultiFileDropzone";
+import { BackButton } from "@/components/navigation/BackButton";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 
 const NewSRF = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
+  const { goBack } = useBackNavigation(location.pathname.startsWith("/procurement/") ? "/procurement" : "/dashboard");
 
   const role = getScmRole(user);
   const canAccessNewSrf =
@@ -292,14 +295,10 @@ const NewSRF = () => {
     <DashboardLayout>
       <div className="space-y-6 max-w-3xl">
         <div>
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/dashboard")}
+          <BackButton
+            fallbackTo={location.pathname.startsWith("/procurement/") ? "/procurement" : "/dashboard"}
             className="mb-4"
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Dashboard
-          </Button>
+          />
           <h1 className="text-3xl font-bold tracking-tight">New Service Request Form</h1>
           <p className="text-muted-foreground mt-2">Submit a new service requisition request</p>
         </div>
@@ -612,7 +611,7 @@ const NewSRF = () => {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigate("/procurement")}
+                  onClick={goBack}
                   disabled={isSubmitting}
                 >
                   Cancel
