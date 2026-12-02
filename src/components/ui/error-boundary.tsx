@@ -24,6 +24,23 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("Uncaught error:", error, errorInfo);
+
+    // A deployment can leave an older document and newer hashed chunks in the
+    // browser cache. Recover once from the resulting module TDZ error without
+    // creating an endless reload loop when the error is a genuine code defect.
+    if (/Cannot access .* before initialization/i.test(error.message)) {
+      try {
+        const reloadKey = "__scm_runtime_reload__";
+        if (!sessionStorage.getItem(reloadKey)) {
+          sessionStorage.setItem(reloadKey, "1");
+          const url = new URL(window.location.href);
+          url.searchParams.set("__r", String(Date.now()));
+          window.location.replace(url.toString());
+        }
+      } catch {
+        // Keep the visible error fallback if storage or navigation is unavailable.
+      }
+    }
   }
 
   private handleReset = () => {
