@@ -146,8 +146,9 @@ export const SupplyChainCommandCentre = ({
 }: Props) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [searchParams] = useSearchParams();
-  const focusPo = (searchParams.get("po") || "").trim();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const focusPo = (searchParams.get("po") || searchParams.get("sign") || "").trim();
+  const signPo = (searchParams.get("sign") || "").trim();
 
   const [period, setPeriod] = useState<PeriodKey>("30d");
   const [queueFilter, setQueueFilter] = useState<"all" | ApprovalKind>("all");
@@ -166,6 +167,7 @@ export const SupplyChainCommandCentre = ({
   const [drill, setDrill] = useState<{ title: string; records: MRF[] } | null>(
     null,
   );
+  const [highlightedPoKey, setHighlightedPoKey] = useState<string | null>(null);
 
   /* ---------------- Organisation-wide context (analytics only) ------------- */
 
@@ -300,15 +302,40 @@ export const SupplyChainCommandCentre = ({
         .map((v) => String(v));
       return ids.includes(focusPo);
     });
-    if (!match) return;
+    if (!match) {
+      if (signPo && !busyAll) {
+        toast.error("This PO is no longer awaiting signature");
+        setSearchParams(
+          (prev) => {
+            const next = new URLSearchParams(prev);
+            next.delete("sign");
+            return next;
+          },
+          { replace: true },
+        );
+      }
+      return;
+    }
     setExpanded(match.key);
     setQueueFilter("po");
+    if (signPo) {
+      setHighlightedPoKey(match.key);
+      window.setTimeout(() => setHighlightedPoKey(null), 2000);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("sign");
+          return next;
+        },
+        { replace: true },
+      );
+    }
     requestAnimationFrame(() => {
       document
         .getElementById("scd-approvals")
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
-  }, [focusPo, queue]);
+  }, [busyAll, focusPo, queue, setSearchParams, signPo]);
 
   const stalled = useMemo(() => bucketFor("stalled_approval", allMrfs), [allMrfs]);
   const overdue = useMemo(
@@ -420,7 +447,11 @@ export const SupplyChainCommandCentre = ({
     if ((item.kind === "mrf" || item.kind === "po") && item.mrf) onOpenMrf(item.mrf);
     else if (item.kind === "srf" && item.srf) onOpenSrf(item.srf);
     else if (item.kind === "trip" && item.trip) onOpenTrip(item.trip);
-    else navigate("/vendors?tab=registrations");
+    else if (item.kind === "vendor") {
+      navigate(`/vendors/registration/${encodeURIComponent(item.apiId)}`);
+    } else {
+      navigate("/vendors?tab=registrations");
+    }
   };
 
   const filtered = (kind: "all" | ApprovalKind) =>
@@ -623,6 +654,8 @@ export const SupplyChainCommandCentre = ({
                           className={cn(
                             "rounded-lg border transition-colors",
                             isOpen && "border-primary/40 bg-muted/30",
+                            highlightedPoKey === item.key &&
+                              "ring-2 ring-primary ring-offset-2 animate-pulse",
                           )}
                         >
                           <div className="flex w-full items-start gap-3 p-3">

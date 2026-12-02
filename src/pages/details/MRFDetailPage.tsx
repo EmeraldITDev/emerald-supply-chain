@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { mrfApi } from "@/services/api";
 import type { MRF } from "@/types";
 import { EntityDetailShell, DetailFields } from "./EntityDetailShell";
 import { AttachmentList } from "@/components/attachments/AttachmentList";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { getRecordDestination } from "@/utils/recordDestination";
 
 function formatDetailDate(value?: string | null): string {
   if (!value) return "—";
@@ -21,6 +23,7 @@ function formatDetailDate(value?: string | null): string {
 
 export default function MRFDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [mrf, setMrf] = useState<MRF | null>(null);
   const [loading, setLoading] = useState(true);
@@ -45,6 +48,9 @@ export default function MRFDetailPage() {
         if (cancelled) return;
         if (res.success && res.data) setMrf(res.data as MRF);
         else setError(res.error || "Failed to load MRF");
+      })
+      .catch(() => {
+        if (!cancelled) setError("Could not load this record");
       })
       .finally(() => !cancelled && setLoading(false));
     return () => {
@@ -91,6 +97,19 @@ export default function MRFDetailPage() {
       error={error}
       notFound={!loading && !error && !mrf}
       notFoundLabel="MRF not found"
+      errorActions={
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button type="button" variant="outline" onClick={() => navigate(-1)}>
+            Back
+          </Button>
+          <Button
+            type="button"
+            onClick={() => navigate(getRecordDestination(id, m?.workflow_state || m?.workflowState))}
+          >
+            Go to Procurement
+          </Button>
+        </div>
+      }
     >
       {mrf && (
         <>

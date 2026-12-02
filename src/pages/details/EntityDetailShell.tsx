@@ -15,6 +15,7 @@ interface EntityDetailShellProps {
   error?: string | null;
   notFound?: boolean;
   notFoundLabel?: string;
+  errorActions?: ReactNode;
   children?: ReactNode;
 }
 
@@ -28,6 +29,7 @@ export function EntityDetailShell({
   error,
   notFound,
   notFoundLabel = "Record not found",
+  errorActions,
   children,
 }: EntityDetailShellProps) {
   const header = (
@@ -61,6 +63,7 @@ export function EntityDetailShell({
             <CardContent className="py-12 text-center text-muted-foreground">
               <FileText className="mx-auto h-12 w-12 mb-4 opacity-50" />
               <p>{error || notFoundLabel}</p>
+              {errorActions && <div className="mt-4 flex justify-center">{errorActions}</div>}
             </CardContent>
           </Card>
         </div>

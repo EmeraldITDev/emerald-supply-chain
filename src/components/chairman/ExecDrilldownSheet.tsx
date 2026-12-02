@@ -7,6 +7,7 @@ import { getWorkflowStageLabel } from "@/utils/workflowStageLabels";
 import type { MRF } from "@/types";
 import { daysSince, mrfCost, mrfDate, mrfState } from "@/utils/executiveIntelligence";
 import { formatMrfAmount, mrfCurrency } from "@/utils/currency";
+import { getRecordDestination } from "@/utils/recordDestination";
 
 interface Props {
   open: boolean;
@@ -63,7 +64,7 @@ export const ExecDrilldownSheet = ({ open, onOpenChange, title, description, rec
                     className="mt-2"
                     onClick={() => {
                       onOpenChange(false);
-                      navigate(`/mrfs/${getApiId(mrf)}`);
+                      navigate(getRecordDestination(getApiId(mrf), mrfState(mrf)));
                     }}
                   >
                     Open record

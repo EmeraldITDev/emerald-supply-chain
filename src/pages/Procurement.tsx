@@ -1128,6 +1128,7 @@ const Procurement = () => {
 
   const srfDeepLinkHandled = useRef<string>("");
   const mrfDeepLinkHandled = useRef<string>("");
+  const poDeepLinkHandled = useRef<string>("");
   const vendorDeepLinkHandled = useRef<string>("");
 
   const poListParams = useMemo(
@@ -1239,6 +1240,22 @@ const Procurement = () => {
       setTab(tabFromQuery);
     }
   }, [tabFromQuery]);
+
+  const handleTabChange = useCallback(
+    (nextTab: string) => {
+      setTab(nextTab);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set("tab", nextTab);
+          next.delete("open");
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
   const [poDetailsDialogOpen, setPODetailsDialogOpen] = useState(false);
 
   const [selectedMRFForPODetails, setSelectedMRFForPODetails] =
@@ -1292,7 +1309,8 @@ const Procurement = () => {
   }, [searchParams, srfRequests]);
 
   useEffect(() => {
-    const mrfQ = searchParams.get("mrf");
+    const mrfQ = searchParams.get("mrf") ||
+      (tab !== "po" ? searchParams.get("open") : null);
     if (!mrfQ) {
       mrfDeepLinkHandled.current = "";
       return;
@@ -1342,6 +1360,15 @@ const Procurement = () => {
         mrfDeepLinkHandled.current = "";
         setMrfDetailsDialogOpen(false);
         setSelectedMRFForDetails(null);
+        setSearchParams(
+          (prev) => {
+            const next = new URLSearchParams(prev);
+            next.delete("mrf");
+            next.delete("open");
+            return next;
+          },
+          { replace: true },
+        );
         toast({
           title: "Error",
           description:
@@ -1356,7 +1383,73 @@ const Procurement = () => {
     return () => {
       cancelled = true;
     };
-  }, [searchParams, mrfRequests, toast]);
+  }, [mrfRequests, searchParams, setSearchParams, tab, toast]);
+
+  useEffect(() => {
+    const openQ = searchParams.get("open");
+    if (!openQ || tab !== "po") {
+      if (!openQ) poDeepLinkHandled.current = "";
+      return;
+    }
+    if (poDeepLinkHandled.current === openQ) return;
+    if (poListLoading) return;
+
+    let cancelled = false;
+    poDeepLinkHandled.current = openQ;
+    const found = poListItems.find((row) => {
+      const record = row as MRF & {
+        mrf_id?: string | number;
+        po_number?: string;
+        poNumber?: string;
+      };
+      return [
+        record.id,
+        record.mrf_id,
+        record.formatted_id,
+        record.po_number,
+        record.poNumber,
+      ]
+        .filter((value) => value !== undefined && value !== null)
+        .map(String)
+        .includes(openQ);
+    });
+
+    const openPurchaseOrder = (record: MRF) => {
+      setSelectedMRFForPODetails(record as unknown as MRFRequest);
+      setPODetailsDialogOpen(true);
+    };
+
+    if (found) {
+      openPurchaseOrder(found);
+      return;
+    }
+
+    void (async () => {
+      const response = await mrfApi.getById(openQ);
+      if (cancelled) return;
+      if (response.success && response.data) {
+        openPurchaseOrder(response.data as MRF);
+        return;
+      }
+      toast({
+        title: "Record not found",
+        description: "Record not found or you no longer have access",
+        variant: "destructive",
+      });
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("open");
+          return next;
+        },
+        { replace: true },
+      );
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [poListItems, poListLoading, searchParams, setSearchParams, tab, toast]);
 
   // Fetch vendor registrations (procurement roles only — LM overview is read-only)
   useEffect(() => {
@@ -2368,7 +2461,7 @@ const Procurement = () => {
             />
           )}
 
-          <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+          <Tabs value={tab} onValueChange={handleTabChange} className="space-y-4">
             <TabsList className="flex w-full max-w-full flex-nowrap sm:flex-wrap overflow-x-auto h-auto gap-1 justify-start">
               <TabsTrigger
                 value="mrn"
@@ -4537,7 +4630,19 @@ const Procurement = () => {
       {selectedMRFForPODetails && (
         <Dialog
           open={poDetailsDialogOpen}
-          onOpenChange={setPODetailsDialogOpen}
+          onOpenChange={(open) => {
+            setPODetailsDialogOpen(open);
+            if (!open) {
+              setSearchParams(
+                (prev) => {
+                  const next = new URLSearchParams(prev);
+                  next.delete("open");
+                  return next;
+                },
+                { replace: true },
+              );
+            }
+          }}
         >
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
@@ -5020,6 +5125,7 @@ const Procurement = () => {
               (prev) => {
                 const p = new URLSearchParams(prev);
                 p.delete("mrf");
+                p.delete("open");
                 return p;
               },
               { replace: true },
