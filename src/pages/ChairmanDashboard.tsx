@@ -39,6 +39,7 @@ import {
   money,
 } from "@/components/chairman/ExecutiveWidgets";
 import { ExecDrilldownSheet } from "@/components/chairman/ExecDrilldownSheet";
+import { VendorAttentionSheet } from "@/components/chairman/VendorAttentionSheet";
 import {
   BUCKET_LABELS,
   buildAlerts,
@@ -46,6 +47,7 @@ import {
   bucketRecords,
   mrfCost,
   pctChange,
+  vendorsRequiringAttention,
   type DrillBucket,
 } from "@/utils/executiveIntelligence";
 import { formatMrfAmount, mrfCurrency } from "@/utils/currency";
@@ -72,7 +74,7 @@ const ChairmanDashboard = () => {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: vendors = [] } = useQuery<Vendor[]>({
+  const { data: vendors = [], refetch: refetchVendors } = useQuery<Vendor[]>({
     queryKey: ["chairman-exec", "vendors"],
     queryFn: async () => {
       const res = await vendorApi.list({ page: 1, per_page: 100 });
@@ -108,6 +110,7 @@ const ChairmanDashboard = () => {
   const [rejectingMrfId, setRejectingMrfId] = useState<string | null>(null);
   const [rejectRemarks, setRejectRemarks] = useState("");
   const [drill, setDrill] = useState<{ bucket: DrillBucket; title: string } | null>(null);
+  const [vendorAttentionOpen, setVendorAttentionOpen] = useState(false);
   const [selectedMrfIds, setSelectedMrfIds] = useState<string[]>([]);
 
   const getApiId = (mrf: MRF) =>
@@ -132,8 +135,27 @@ const ChairmanDashboard = () => {
     [drill, mrfRequests],
   );
 
-  const openDrill = (bucket: DrillBucket) =>
+  const vendorAttentionRecords = useMemo(
+    () => vendorsRequiringAttention(vendors),
+    [vendors],
+  );
+
+  const openDrill = (bucket: DrillBucket) => {
+    if (bucket === "vendor_concentration") {
+      if (vendorAttentionRecords.length === 1) {
+        navigate(`/vendors/${encodeURIComponent(vendorAttentionRecords[0].id)}?attention=1`);
+      } else {
+        setVendorAttentionOpen(true);
+      }
+      return;
+    }
     setDrill({ bucket, title: BUCKET_LABELS[bucket] });
+  };
+
+  const openVendorDetails = (vendor: Vendor) => {
+    setVendorAttentionOpen(false);
+    navigate(`/vendors/${encodeURIComponent(vendor.id)}?attention=1`);
+  };
 
   const handleChairmanApprove = async (mrf: MRF) => {
     const id = getApiId(mrf);
@@ -142,7 +164,7 @@ const ChairmanDashboard = () => {
     setActionId(null);
     if (res.success) {
       toast.success("Request approved and sent to Procurement.");
-      await Promise.all([refetchQueue(), fetchMRFs()]);
+      await Promise.all([refetchQueue(), fetchMRFs(), refetchVendors()]);
     } else {
       toast.error(res.error || "Approval failed.");
     }
@@ -162,7 +184,7 @@ const ChairmanDashboard = () => {
       setRejectDialogOpen(false);
       setRejectRemarks("");
       setRejectingMrfId(null);
-      await Promise.all([refetchQueue(), fetchMRFs()]);
+      await Promise.all([refetchQueue(), fetchMRFs(), refetchVendors()]);
     } else {
       toast.error(res.error || "Rejection failed.");
     }
@@ -171,6 +193,7 @@ const ChairmanDashboard = () => {
   useScmAppRefreshListener(async () => {
     await fetchMRFs();
     await refetchQueue();
+    await refetchVendors();
   });
 
   const criticalCount = alerts.filter((a) => a.severity === "critical").length;
@@ -181,7 +204,7 @@ const ChairmanDashboard = () => {
     <DashboardLayout>
       <PullToRefresh
         onRefresh={async () => {
-          await Promise.all([fetchMRFs(), refetchQueue()]);
+          await Promise.all([fetchMRFs(), refetchQueue(), refetchVendors()]);
           toast.success("Data refreshed");
         }}
       >
@@ -280,6 +303,7 @@ const ChairmanDashboard = () => {
                 onDone={() => {
                   void refetchQueue();
                   void fetchMRFs();
+                  void refetchVendors();
                 }}
               />
               {queueLoading ? (
@@ -487,6 +511,13 @@ const ChairmanDashboard = () => {
         onOpenChange={(open) => !open && setDrill(null)}
         title={drill?.title ?? ""}
         records={drillRecords}
+      />
+
+      <VendorAttentionSheet
+        open={vendorAttentionOpen}
+        onOpenChange={setVendorAttentionOpen}
+        vendors={vendorAttentionRecords}
+        onOpenVendor={openVendorDetails}
       />
 
       <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>

@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { vendorApi } from "@/services/api";
 import { EntityDetailShell, DetailFields } from "./EntityDetailShell";
 import { VendorBankDetailsSection } from "@/components/vendors/VendorBankDetailsSection";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertTriangle } from "lucide-react";
 
 export default function VendorDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const [vendor, setVendor] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +44,15 @@ export default function VendorDetailPage() {
     >
       {vendor && (
         <>
+          {searchParams.get("attention") === "1" && (
+            <Alert className="mb-6 border-amber-500/40 bg-amber-500/5">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertTitle>Outstanding vendor action</AlertTitle>
+              <AlertDescription>
+                Review this vendor record and complete the outstanding approval or profile requirements.
+              </AlertDescription>
+            </Alert>
+          )}
           <DetailFields
             fields={[
               { label: "Company", value: v.company_name || v.companyName },

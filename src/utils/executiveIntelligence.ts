@@ -60,6 +60,12 @@ export const mrfState = (m: MRF): string =>
 
 export const mrfStatus = (m: MRF): string => String(m.status ?? "").toLowerCase();
 
+/** Vendor records that are incomplete or still awaiting review. */
+export const vendorsRequiringAttention = (vendors: Vendor[]): Vendor[] =>
+  vendors.filter((vendor) =>
+    /pending|review|incomplete/i.test(String(vendor.status ?? "")),
+  );
+
 export const mrfDate = (m: MRF): Date | null => {
   const raw =
     (m as { updated_at?: string }).updated_at ??
@@ -365,9 +371,7 @@ export function buildAlerts(
     });
   }
 
-  const pendingVendors = (vendors ?? []).filter((v) =>
-    /pending|review|incomplete/i.test(String((v as { status?: string }).status ?? "")),
-  );
+  const pendingVendors = vendorsRequiringAttention(vendors ?? []);
   if (pendingVendors.length > 0) {
     alerts.push({
       id: "vendor-pending",
