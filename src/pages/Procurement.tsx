@@ -1331,50 +1331,67 @@ const Procurement = () => {
     }
 
     (async () => {
+      let mrf: MRF | null = openFromRow;
+
       try {
-        let mrf: MRF | null = openFromRow;
-        const hydrate = await procurementApi.getMRFDetailsHydrate(mrfQ);
-        if (!hydrate.success || !hydrate.data) {
-          // Fall back to plain getById if hydrate fails
-          const response = await mrfApi.getById(mrfQ);
-          if (!response.success || !response.data) {
-            throw new Error(hydrate.error || response.error || "MRF not found");
-          }
+        const response = await mrfApi.getById(mrfQ);
+        if (response.success && response.data) {
           mrf = response.data as MRF;
-        } else {
-          mrf = hydrate.data as MRF;
+          if (!cancelled) {
+            setSelectedMRFForDetails(mrf);
+            setLoadingQuotations(false);
+          }
+        } else if (!mrf) {
+          throw new Error(response.error || "MRF not found");
+        }
+      } catch (error) {
+        if (!mrf) {
+          if (cancelled) return;
+          mrfDeepLinkHandled.current = "";
+          setMrfDetailsDialogOpen(false);
+          setSelectedMRFForDetails(null);
+          setSearchParams(
+            (prev) => {
+              const next = new URLSearchParams(prev);
+              next.delete("mrf");
+              next.delete("open");
+              return next;
+            },
+            { replace: true },
+          );
+          toast({
+            title: "Unable to open MRF",
+            description:
+              error instanceof Error ? error.message : "MRF details could not be loaded",
+            variant: "destructive",
+          });
+          return;
+        }
+      }
+
+      if (cancelled || !mrf) return;
+
+      try {
+        const hydrate = await procurementApi.getMRFDetailsHydrate(mrfQ);
+        if (!cancelled && hydrate.success && hydrate.data) {
+          setSelectedMRFForDetails(hydrate.data as MRF);
           const docs =
             (hydrate.data as any).procurementDocuments ||
             (hydrate.data as any).procurement_documents ||
             null;
-          if (!cancelled && docs) setMrfDetailDocs(docs);
+          if (docs) setMrfDetailDocs(docs);
         }
-        if (cancelled) return;
-        setSelectedMRFForDetails(mrf);
-        const full = await mrfApi.getFullDetails(getMrfApiId(mrf));
+      } catch (error) {
+        console.warn("Optional MRF hydrate failed:", error);
+      }
+
+      try {
+        const full = await mrfApi.getFullDetails(getMrfApiId(mrf) || mrfQ);
         if (!cancelled && full.success && full.data) {
           setMrfFullDetails(full.data);
         }
       } catch (error) {
-        if (cancelled) return;
-        mrfDeepLinkHandled.current = "";
-        setMrfDetailsDialogOpen(false);
-        setSelectedMRFForDetails(null);
-        setSearchParams(
-          (prev) => {
-            const next = new URLSearchParams(prev);
-            next.delete("mrf");
-            next.delete("open");
-            return next;
-          },
-          { replace: true },
-        );
-        toast({
-          title: "Error",
-          description:
-            error instanceof Error ? error.message : "Failed to load MRF details",
-          variant: "destructive",
-        });
+        console.warn("Optional MRF full details failed:", error);
       } finally {
         if (!cancelled) setLoadingQuotations(false);
       }

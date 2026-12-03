@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getDisplayId } from "@/utils/displayId";
+import { getDisplayId, getMrfApiId } from "@/utils/displayId";
 import { getWorkflowStageLabel } from "@/utils/workflowStageLabels";
 import type { MRF } from "@/types";
 import { daysSince, mrfCost, mrfDate, mrfState } from "@/utils/executiveIntelligence";
@@ -16,9 +16,6 @@ interface Props {
   description?: string;
   records: MRF[];
 }
-
-const getApiId = (mrf: MRF) =>
-  String((mrf as unknown as Record<string, unknown>).mrf_id ?? mrf.id);
 
 export const ExecDrilldownSheet = ({ open, onOpenChange, title, description, records }: Props) => {
   const navigate = useNavigate();
@@ -64,7 +61,7 @@ export const ExecDrilldownSheet = ({ open, onOpenChange, title, description, rec
                     className="mt-2"
                     onClick={() => {
                       onOpenChange(false);
-                      navigate(getRecordDestination(getApiId(mrf), mrfState(mrf)));
+                      navigate(getRecordDestination(getMrfApiId(mrf), mrfState(mrf)));
                     }}
                   >
                     Open record
