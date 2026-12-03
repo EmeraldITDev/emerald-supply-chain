@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { AuditTrail } from "@/components/AuditTrail";
 import { NotificationPreferences } from "@/components/NotificationPreferences";
 import { LazarusNotificationSettings } from "@/components/LazarusNotificationSettings";
+import { PoWorkflowNotificationRecipients } from "@/components/PoWorkflowNotificationRecipients";
 import { ReconciliationPanel } from "@/components/analytics/ReconciliationPanel";
 import UserManagement from "@/pages/UserManagement";
 import { Settings as SettingsIcon, User, Bell, Shield, Database, Loader2, Trash2, Plug } from "lucide-react";
@@ -109,6 +110,7 @@ export default function Settings() {
   const canViewAuditTrail = ['chairman', 'executive', 'supply_chain_director', 'procurement', 'finance', 'logistics'].includes(getScmRole(user) || '');
   const canManageUsers = ['procurement', 'procurement_manager', 'executive', 'supply_chain_director', 'supply_chain'].includes(getScmRole(user) || '');
   const canManageLazarusNotifications = ['supply_chain_director', 'supply_chain', 'procurement_manager', 'procurement', 'admin'].includes(getScmRole(user) || '');
+  const canManagePoWorkflowRecipients = ['supply_chain_director', 'supply_chain', 'admin'].includes(getScmRole(user) || '');
   const canReconcileAnalytics = ['supply_chain_director', 'admin'].includes(getScmRole(user) || '');
   const normalizedRole = (getScmRole(user) || '').toLowerCase();
   const canViewIntegrations = canAccessQuickBooks(getScmRole(user));
@@ -439,6 +441,7 @@ export default function Settings() {
           )}
 
           <TabsContent value="notifications" className="space-y-6">
+            {canManagePoWorkflowRecipients && <PoWorkflowNotificationRecipients />}
             {canManageLazarusNotifications && <LazarusNotificationSettings />}
             <NotificationPreferences />
           </TabsContent>
