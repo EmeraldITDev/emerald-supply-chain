@@ -110,7 +110,7 @@ export default function Settings() {
   const canViewAuditTrail = ['chairman', 'executive', 'supply_chain_director', 'procurement', 'finance', 'logistics'].includes(getScmRole(user) || '');
   const canManageUsers = ['procurement', 'procurement_manager', 'executive', 'supply_chain_director', 'supply_chain'].includes(getScmRole(user) || '');
   const canManageLazarusNotifications = ['supply_chain_director', 'supply_chain', 'procurement_manager', 'procurement', 'admin'].includes(getScmRole(user) || '');
-  const canManagePoWorkflowRecipients = ['supply_chain_director', 'supply_chain', 'admin'].includes(getScmRole(user) || '');
+  const canManagePoWorkflowRecipients = ['supply_chain_director', 'supply_chain', 'procurement_manager', 'admin'].includes(getScmRole(user) || '');
   const canReconcileAnalytics = ['supply_chain_director', 'admin'].includes(getScmRole(user) || '');
   const normalizedRole = (getScmRole(user) || '').toLowerCase();
   const canViewIntegrations = canAccessQuickBooks(getScmRole(user));
