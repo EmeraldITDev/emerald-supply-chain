@@ -1,13 +1,19 @@
-/**
- * Backend API configuration — the single place the backend URL lives.
- * Used by the app and the Playwright API tests. To point at a different
- * backend, change API_BASE_URL below (no .env needed).
- */
-//export const API_BASE_URL = 'https://supply-chain-backend-hwh6.onrender.com/api'; // Render (rollback)
-export const API_BASE_URL = 'https://scm-api.emeraldcfze.com/api';
+/** Backend API URL. Deployments can override it with VITE_API_BASE_URL. */
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL?.trim() || 'https://scm-api.emeraldcfze.com/api';
 
 /** Backend origin for file URLs whose paths already include `/api`. */
 export const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
 
-/** Realtime websocket endpoint (used by src/services/websocket.ts). */
-export const WS_URL = 'ws://localhost:3000/ws';
+/**
+ * Realtime WebSocket endpoint (used by src/services/websocket.ts).
+ * Set VITE_WS_URL when the WebSocket server is hosted separately; otherwise
+ * use the configured API host and the matching secure protocol.
+ */
+const configuredWsUrl = import.meta.env.VITE_WS_URL?.trim();
+const apiUrl = new URL(API_ORIGIN);
+apiUrl.protocol = apiUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+apiUrl.pathname = '/ws';
+apiUrl.search = '';
+apiUrl.hash = '';
+export const WS_URL = configuredWsUrl || apiUrl.toString().replace(/\/$/, '');

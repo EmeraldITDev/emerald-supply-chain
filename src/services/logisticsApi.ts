@@ -405,14 +405,6 @@ export const tripsApi = {
     });
   },
 
-  // Update trip status
-  updateStatus: async (id: string, status: string, notes?: string): Promise<ApiResponse<Trip>> => {
-    return apiRequest<Trip>(`/trips/${id}/status`, {
-      method: 'PUT',
-      body: JSON.stringify({ status, notes }),
-    });
-  },
-
   // Cancel trip
   cancel: async (id: string, reason: string): Promise<ApiResponse<Trip>> => {
     return apiRequest<Trip>(`/trips/${id}/cancel`, {
@@ -626,9 +618,13 @@ export const journeysApi = {
     return res;
   },
 
-  /** Full journey detail by journey id (enriched with trip/vehicle/driver relations). */
+  /**
+   * Full journey detail by journey id (enriched with trip/vehicle/driver relations).
+   * Note: GET /journeys/{x} lists journeys by *trip* id; /journeys/{id}/detail is by journey id
+   * and is also open to the trip's passengers (feedback page).
+   */
   getDetail: async (id: string | number): Promise<ApiResponse<Journey>> => {
-    const res = await apiRequest<Journey | Record<string, unknown>>(`/journeys/${id}`);
+    const res = await apiRequest<Journey | Record<string, unknown>>(`/journeys/${id}/detail`);
     if (res.success && res.data) {
       const wrapped = res.data as Record<string, unknown>;
       return { ...res, data: normalizeJourney(wrapped) };
@@ -690,11 +686,6 @@ export const materialsApi = {
     return apiRequest<Material>(`/materials/${id}`);
   },
 
-  // Get materials for a trip
-  getByTripId: async (tripId: string): Promise<ApiResponse<Material[]>> => {
-    return apiRequest<Material[]>(`/trips/${tripId}/materials`);
-  },
-
   // Create material
   create: async (data: Partial<Material>): Promise<ApiResponse<Material>> => {
     // Convert camelCase to snake_case for Laravel backend
@@ -717,14 +708,6 @@ export const materialsApi = {
     return apiRequest<Material>('/materials', {
       method: 'POST',
       body: JSON.stringify(snakeData),
-    });
-  },
-
-  // Update material
-  update: async (id: string, data: Partial<Material>): Promise<ApiResponse<Material>> => {
-    return apiRequest<Material>(`/materials/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
     });
   },
 
@@ -856,22 +839,6 @@ export const fleetApi = {
     });
   },
 
-  // Approve vehicle
-  approve: async (id: string, notes?: string): Promise<ApiResponse<FleetVehicle>> => {
-    return apiRequest<FleetVehicle>(`/fleet/vehicles/${id}/approve`, {
-      method: 'POST',
-      body: JSON.stringify({ notes }),
-    });
-  },
-
-  // Reject vehicle
-  reject: async (id: string, reason: string): Promise<ApiResponse<FleetVehicle>> => {
-    return apiRequest<FleetVehicle>(`/fleet/vehicles/${id}/reject`, {
-      method: 'POST',
-      body: JSON.stringify({ reason }),
-    });
-  },
-
   // Add maintenance record
   addMaintenance: async (vehicleId: string, data: Omit<MaintenanceRecord, 'id' | 'vehicleId'>): Promise<ApiResponse<MaintenanceRecord>> => {
     return apiRequest<MaintenanceRecord>(`/fleet/vehicles/${vehicleId}/maintenance`, {
@@ -941,16 +908,6 @@ export const fleetApi = {
     if (res.success) window.dispatchEvent(new CustomEvent('app:refresh'));
     return res;
   },
-  /** Optional: gated behind backend availability (pre-flight #2). */
-  getDocumentAlerts: async (): Promise<ApiResponse<Array<{
-    vehicle_id: string;
-    plate?: string;
-    document_type?: string;
-    expiry_date?: string;
-    alert_colour?: 'GREEN' | 'AMBER' | 'RED';
-  }>>> => {
-    return apiRequest(`/fleet/documents/alerts`);
-  },
 
   // -------- Module 4: Maintenance Schedules --------
   listMaintenance: async (vehicleId: string): Promise<ApiResponse<MaintenanceSchedule[]>> => {
@@ -989,10 +946,10 @@ export const fleetApi = {
     recordId: string,
     documentId: string,
   ): Promise<ApiResponse<void>> => {
-    const res = await apiRequest<void>(
-      `/fleet/vehicles/${vehicleId}/maintenance/${recordId}/documents/${documentId}`,
-      { method: 'DELETE' },
-    );
+    // Maintenance attachments live in the shared documents table.
+    void vehicleId;
+    void recordId;
+    const res = await apiRequest<void>(`/documents/${encodeURIComponent(documentId)}`, { method: 'DELETE' });
     if (res.success) window.dispatchEvent(new CustomEvent('app:refresh'));
     return res;
   },
@@ -1141,14 +1098,6 @@ export const reportsApi = {
     });
   },
 
-  // Update report
-  update: async (id: string, data: Partial<LogisticsReport>): Promise<ApiResponse<LogisticsReport>> => {
-    return apiRequest<LogisticsReport>(`/reports/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  },
-
   // Submit report
   submit: async (id: string): Promise<ApiResponse<LogisticsReport>> => {
     return apiRequest<LogisticsReport>(`/reports/${id}/submit`, {
@@ -1156,13 +1105,6 @@ export const reportsApi = {
     });
   },
 
-  // Review report (approve/reject)
-  review: async (id: string, decision: 'approved' | 'rejected', notes?: string): Promise<ApiResponse<LogisticsReport>> => {
-    return apiRequest<LogisticsReport>(`/reports/${id}/review`, {
-      method: 'POST',
-      body: JSON.stringify({ decision, notes }),
-    });
-  },
 };
 
 // ==========================================
@@ -1205,14 +1147,6 @@ export const logisticsVendorsApi = {
     });
   },
 
-  // Invite vendor (for one-time access)
-  invite: async (data: VendorInvite): Promise<ApiResponse<{ inviteUrl: string }>> => {
-    return apiRequest<{ inviteUrl: string }>('/logistics/vendors/invite', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  },
-
   // Accept vendor invite (used by vendor)
   acceptInvite: async (token: string, vendorData: Partial<LogisticsVendor>): Promise<ApiResponse<LogisticsVendor>> => {
     return apiRequest<LogisticsVendor>('/auth/vendor-accept', {
@@ -1230,13 +1164,6 @@ export const logisticsNotificationsApi = {
   getAll: async (unreadOnly?: boolean): Promise<ApiResponse<LogisticsNotification[]>> => {
     const query = unreadOnly ? '?unread=true' : '';
     return apiRequest<LogisticsNotification[]>(`/logistics/notifications${query}`);
-  },
-
-  // Mark as read
-  markAsRead: async (id: string): Promise<ApiResponse<void>> => {
-    return apiRequest<void>(`/logistics/notifications/${id}/read`, {
-      method: 'POST',
-    });
   },
 
   // Send notification (internal use)
@@ -1588,7 +1515,13 @@ const dispatchAppRefresh = () => {
   }
 };
 
-const normalizeMovement = (raw: any): MaterialMovementRecord => ({
+const toConditionOfGoods = (value: unknown): MaterialMovementRecord['conditionOfGoods'] =>
+  (typeof value === 'string' && value ? value.toUpperCase() : 'NEW') as MaterialMovementRecord['conditionOfGoods'];
+
+const normalizeMovement = (input: any): MaterialMovementRecord => {
+  // Backend responses wrap the record as `{ material }` (or `{ movement }`).
+  const raw = input?.material ?? input?.movement ?? input?.data ?? input ?? {};
+  return {
   id: String(raw.id ?? raw.uuid ?? ''),
   materialName: raw.material_name ?? raw.materialName ?? '',
   category: raw.category ?? '',
@@ -1599,19 +1532,20 @@ const normalizeMovement = (raw: any): MaterialMovementRecord => ({
   vendorName: raw.vendor_name ?? raw.vendorName ?? null,
   vendorAddress: raw.vendor_address ?? raw.vendorAddress ?? null,
   vendorPhone: raw.vendor_phone ?? raw.vendorPhone ?? '',
-  vehiclePlate: raw.vehicle_plate ?? raw.vehiclePlate ?? '',
+  vehiclePlate: raw.vehicle_plate ?? raw.vehicle_plate_number ?? raw.vehiclePlate ?? '',
   driverName: raw.driver_name ?? raw.driverName ?? '',
   driverPhone: raw.driver_phone ?? raw.driverPhone ?? '',
-  expectedPickupAt: raw.expected_pickup_at ?? raw.expectedPickupAt ?? '',
-  expectedDeliveryAt: raw.expected_delivery_at ?? raw.expectedDeliveryAt ?? '',
-  conditionOfGoods: (raw.condition_of_goods ?? raw.conditionOfGoods ?? 'NEW') as any,
+  expectedPickupAt: raw.expected_pickup_at ?? raw.expected_pickup_datetime ?? raw.expectedPickupAt ?? '',
+  expectedDeliveryAt: raw.expected_delivery_at ?? raw.expected_delivery_datetime ?? raw.expectedDeliveryAt ?? '',
+  conditionOfGoods: toConditionOfGoods(raw.condition_of_goods ?? raw.conditionOfGoods),
   status: (raw.status ?? 'pending') as any,
-  linkedPoNumber: raw.linked_po_number ?? raw.linkedPoNumber ?? null,
-  jccId: raw.jcc_id ?? raw.jccId ?? null,
-  jccStatus: raw.jcc_status ?? raw.jccStatus ?? null,
+  linkedPoNumber: raw.linked_po_number ?? raw.linkedPoNumber ?? raw.jcc?.po_number ?? null,
+  jccId: raw.jcc_id ?? raw.jccId ?? raw.jcc?.id ?? null,
+  jccStatus: raw.jcc_status ?? raw.jccStatus ?? raw.jcc?.status ?? null,
   createdAt: raw.created_at ?? raw.createdAt ?? '',
   updatedAt: raw.updated_at ?? raw.updatedAt,
-});
+  };
+};
 
 const denormalizeMovement = (data: Partial<MaterialMovementRecord>): Record<string, any> => {
   const out: Record<string, any> = {
@@ -1624,12 +1558,13 @@ const denormalizeMovement = (data: Partial<MaterialMovementRecord>): Record<stri
     vendor_name: data.vendorName ?? null,
     vendor_address: data.vendorAddress ?? null,
     vendor_phone: data.vendorPhone,
-    vehicle_plate: data.vehiclePlate,
+    vehicle_plate_number: data.vehiclePlate,
     driver_name: data.driverName,
     driver_phone: data.driverPhone,
-    expected_pickup_at: data.expectedPickupAt,
-    expected_delivery_at: data.expectedDeliveryAt,
-    condition_of_goods: data.conditionOfGoods,
+    // ISO strings; the API converts them to its own datetime format.
+    expected_pickup_datetime: data.expectedPickupAt,
+    expected_delivery_datetime: data.expectedDeliveryAt,
+    condition_of_goods: data.conditionOfGoods ? String(data.conditionOfGoods).toLowerCase() : undefined,
   };
   Object.keys(out).forEach(k => out[k] === undefined && delete out[k]);
   return out;
@@ -1644,13 +1579,16 @@ const normalizeJCCLineItem = (raw: any, idx: number): MaterialJCCLineItem => ({
   remarks: raw.remarks ?? '',
 });
 
-const normalizeJCC = (raw: any): MaterialJCC => ({
+const normalizeJCC = (input: any): MaterialJCC => {
+  // Backend responses wrap the certificate as `{ jcc }`.
+  const raw = input?.jcc ?? input?.data?.jcc ?? input?.data ?? input ?? {};
+  return {
   id: raw.id ? String(raw.id) : undefined,
-  materialId: String(raw.material_id ?? raw.materialId ?? ''),
+  materialId: String(raw.material_id ?? raw.material_movement_id ?? raw.materialId ?? ''),
   referenceNumber: raw.reference_number ?? raw.referenceNumber,
   dateIssued: raw.date_issued ?? raw.dateIssued ?? new Date().toISOString().slice(0, 10),
-  certificationStatement: raw.certification_statement ?? raw.certificationStatement ?? '',
-  conditionOnArrival: (raw.condition_on_arrival ?? raw.conditionOnArrival ?? '') as any,
+  certificationStatement: raw.certification_statement ?? raw.certification_text ?? raw.certificationStatement ?? '',
+  conditionOnArrival: String(raw.condition_on_arrival ?? raw.conditionOnArrival ?? '').toUpperCase() as any,
   lineItems: Array.isArray(raw.line_items ?? raw.lineItems)
     ? (raw.line_items ?? raw.lineItems).map(normalizeJCCLineItem)
     : [],
@@ -1660,19 +1598,22 @@ const normalizeJCC = (raw: any): MaterialJCC => ({
   signatureUrl: raw.signature_url ?? raw.signatureUrl,
   vendorName: raw.vendor_name ?? raw.vendorName,
   vendorAddress: raw.vendor_address ?? raw.vendorAddress,
-  linkedPoNumber: raw.linked_po_number ?? raw.linkedPoNumber ?? null,
+  linkedPoNumber: raw.linked_po_number ?? raw.po_number ?? raw.linkedPoNumber ?? null,
   createdAt: raw.created_at ?? raw.createdAt,
   updatedAt: raw.updated_at ?? raw.updatedAt,
-});
+  };
+};
 
 const normalizePrefill = (raw: any): MaterialJCCPrefillItem[] => {
   const arr = Array.isArray(raw)
     ? raw
-    : Array.isArray(raw?.items)
-      ? raw.items
-      : Array.isArray(raw?.data)
-        ? raw.data
-        : [];
+    : Array.isArray(raw?.line_items)
+      ? raw.line_items
+      : Array.isArray(raw?.items)
+        ? raw.items
+        : Array.isArray(raw?.data)
+          ? raw.data
+          : [];
   return arr.map((r: any) => ({
     materialName: r.material_name ?? r.materialName ?? '',
     quantity: r.quantity ?? '',
@@ -1721,16 +1662,18 @@ export const materialsMovementsApi = {
       });
     }
     const query = qs.toString() ? `?${qs.toString()}` : '';
-    const res = await apiRequest<any>(`/materials${query}`);
+    const res = await apiRequest<any>(`/material-movements${query}`);
     if (!res.success) return { success: false, error: res.error };
     const raw = res.data;
     const list = Array.isArray(raw)
       ? raw
-      : Array.isArray(raw?.data)
-        ? raw.data
-        : Array.isArray(raw?.items)
-          ? raw.items
-          : [];
+      : Array.isArray(raw?.materials?.data)
+        ? raw.materials.data
+        : Array.isArray(raw?.data)
+          ? raw.data
+          : Array.isArray(raw?.items)
+            ? raw.items
+            : [];
     return {
       success: true,
       data: {
@@ -1741,60 +1684,71 @@ export const materialsMovementsApi = {
   },
 
   getSummary: async (): Promise<ApiResponse<MaterialMovementSummary>> => {
-    return apiRequest<MaterialMovementSummary>('/materials/summary');
+    const res = await apiRequest<{ summary?: MaterialMovementSummary } & Partial<MaterialMovementSummary>>(
+      '/material-movements/summary',
+    );
+    if (!res.success) return { success: false, error: res.error };
+    const summary = extractSummary(res.data?.summary ?? res.data);
+    return summary ? { success: true, data: summary } : { success: false, error: 'Summary unavailable' };
   },
 
   get: async (id: string): Promise<ApiResponse<MaterialMovementRecord>> => {
-    const res = await apiRequest<any>(`/materials/${id}`);
+    const res = await apiRequest<any>(`/material-movements/${id}`);
     if (!res.success) return { success: false, error: res.error };
-    return { success: true, data: normalizeMovement(res.data?.data ?? res.data) };
+    return { success: true, data: normalizeMovement(res.data) };
   },
 
   create: async (body: Partial<MaterialMovementRecord>): Promise<ApiResponse<MaterialMovementRecord>> => {
-    const res = await apiRequest<any>('/materials', {
+    const res = await apiRequest<any>('/material-movements', {
       method: 'POST',
       body: JSON.stringify(denormalizeMovement(body)),
     });
     if (res.success) dispatchAppRefresh();
     if (!res.success) return { success: false, error: res.error };
-    return { success: true, data: normalizeMovement(res.data?.data ?? res.data) };
+    return { success: true, data: normalizeMovement(res.data) };
   },
 
   update: async (id: string, body: Partial<MaterialMovementRecord>): Promise<ApiResponse<MaterialMovementRecord>> => {
-    const res = await apiRequest<any>(`/materials/${id}`, {
+    const res = await apiRequest<any>(`/material-movements/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(denormalizeMovement(body)),
     });
     if (res.success) dispatchAppRefresh();
     if (!res.success) return { success: false, error: res.error };
-    return { success: true, data: normalizeMovement(res.data?.data ?? res.data) };
+    return { success: true, data: normalizeMovement(res.data) };
   },
 
   cancel: async (id: string): Promise<ApiResponse<void>> => {
-    const res = await apiRequest<void>(`/materials/${id}`, { method: 'DELETE' });
+    const res = await apiRequest<void>(`/material-movements/${id}`, { method: 'DELETE' });
     if (res.success) dispatchAppRefresh();
     return res;
   },
 
   markInTransit: async (id: string): Promise<ApiResponse<MaterialMovementRecord>> => {
-    const res = await apiRequest<any>(`/materials/${id}/mark-in-transit`, { method: 'POST' });
+    const res = await apiRequest<any>(`/material-movements/${id}/mark-in-transit`, {
+      method: 'POST',
+      body: JSON.stringify({ actual_pickup_datetime: new Date().toISOString() }),
+    });
     if (res.success) dispatchAppRefresh();
     if (!res.success) return { success: false, error: res.error };
-    return { success: true, data: normalizeMovement(res.data?.data ?? res.data) };
+    return { success: true, data: normalizeMovement(res.data) };
   },
 
   markDelivered: async (id: string): Promise<ApiResponse<MaterialMovementRecord>> => {
-    const res = await apiRequest<any>(`/materials/${id}/mark-delivered`, { method: 'POST' });
+    const res = await apiRequest<any>(`/material-movements/${id}/mark-delivered`, {
+      method: 'POST',
+      body: JSON.stringify({ actual_delivery_datetime: new Date().toISOString() }),
+    });
     if (res.success) dispatchAppRefresh();
     if (!res.success) return { success: false, error: res.error };
-    return { success: true, data: normalizeMovement(res.data?.data ?? res.data) };
+    return { success: true, data: normalizeMovement(res.data) };
   },
 
   // ---- JCC ----
   getJCC: async (materialId: string): Promise<ApiResponse<MaterialJCC | null>> => {
     const token = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
     try {
-      const res = await fetch(`${API_BASE_URL}/materials/${materialId}/jcc`, {
+      const res = await fetch(`${API_BASE_URL}/material-movements/${materialId}/jcc`, {
         headers: {
           Accept: 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -1803,7 +1757,7 @@ export const materialsMovementsApi = {
       if (res.status === 404) return { success: true, data: null };
       if (!res.ok) return { success: false, error: `HTTP ${res.status}` };
       const json = await res.json();
-      const raw = json?.data ?? json;
+      const raw = json?.data?.jcc ?? json?.data ?? json;
       return { success: true, data: raw ? normalizeJCC(raw) : null };
     } catch (e: any) {
       return { success: false, error: e?.message ?? 'Network error' };
@@ -1814,7 +1768,7 @@ export const materialsMovementsApi = {
     const payload = {
       date_issued: body.dateIssued,
       certification_statement: body.certificationStatement,
-      condition_on_arrival: body.conditionOnArrival || undefined,
+      condition_on_arrival: body.conditionOnArrival ? String(body.conditionOnArrival).toLowerCase() : undefined,
       line_items: (body.lineItems ?? []).map((li, i) => ({
         sn: i + 1,
         material_name: li.materialName,
@@ -1823,20 +1777,20 @@ export const materialsMovementsApi = {
         remarks: li.remarks,
       })),
     };
-    const res = await apiRequest<any>(`/materials/${materialId}/jcc`, {
+    const res = await apiRequest<any>(`/material-movements/${materialId}/jcc`, {
       method: 'POST',
       body: JSON.stringify(payload),
     });
     if (res.success) dispatchAppRefresh();
     if (!res.success) return { success: false, error: res.error };
-    return { success: true, data: normalizeJCC(res.data?.data ?? res.data) };
+    return { success: true, data: normalizeJCC(res.data) };
   },
 
   updateJCC: async (materialId: string, body: Partial<MaterialJCC>): Promise<ApiResponse<MaterialJCC>> => {
     const payload = {
       date_issued: body.dateIssued,
       certification_statement: body.certificationStatement,
-      condition_on_arrival: body.conditionOnArrival || undefined,
+      condition_on_arrival: body.conditionOnArrival ? String(body.conditionOnArrival).toLowerCase() : undefined,
       line_items: (body.lineItems ?? []).map((li, i) => ({
         sn: i + 1,
         material_name: li.materialName,
@@ -1845,39 +1799,39 @@ export const materialsMovementsApi = {
         remarks: li.remarks,
       })),
     };
-    const res = await apiRequest<any>(`/materials/${materialId}/jcc`, {
+    const res = await apiRequest<any>(`/material-movements/${materialId}/jcc`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });
     if (res.success) dispatchAppRefresh();
     if (!res.success) return { success: false, error: res.error };
-    return { success: true, data: normalizeJCC(res.data?.data ?? res.data) };
+    return { success: true, data: normalizeJCC(res.data) };
   },
 
   getJCCPrefill: async (materialId: string): Promise<ApiResponse<MaterialJCCPrefillItem[]>> => {
-    const res = await apiRequest<any>(`/materials/${materialId}/jcc/prefill`);
+    const res = await apiRequest<any>(`/material-movements/${materialId}/jcc/prefill`);
     if (!res.success) return { success: false, error: res.error };
-    return { success: true, data: normalizePrefill(res.data?.data ?? res.data) };
+    return { success: true, data: normalizePrefill(res.data) };
   },
 
   submitJCC: async (materialId: string): Promise<ApiResponse<MaterialJCC>> => {
-    const res = await apiRequest<any>(`/materials/${materialId}/jcc/submit`, { method: 'POST' });
+    const res = await apiRequest<any>(`/material-movements/${materialId}/jcc/submit`, { method: 'POST' });
     if (res.success) dispatchAppRefresh();
     if (!res.success) return { success: false, error: res.error };
-    return { success: true, data: normalizeJCC(res.data?.data ?? res.data) };
+    return { success: true, data: normalizeJCC(res.data) };
   },
 
   approveJCC: async (materialId: string): Promise<ApiResponse<MaterialJCC>> => {
-    const res = await apiRequest<any>(`/materials/${materialId}/jcc/approve`, { method: 'POST' });
+    const res = await apiRequest<any>(`/material-movements/${materialId}/jcc/approve`, { method: 'POST' });
     if (res.success) dispatchAppRefresh();
     if (!res.success) return { success: false, error: res.error };
-    return { success: true, data: normalizeJCC(res.data?.data ?? res.data) };
+    return { success: true, data: normalizeJCC(res.data) };
   },
 
   downloadJCCPdf: async (materialId: string): Promise<Blob | null> => {
     const token = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
     try {
-      const res = await fetch(`${API_BASE_URL}/materials/${materialId}/jcc/pdf`, {
+      const res = await fetch(`${API_BASE_URL}/material-movements/${materialId}/jcc/pdf`, {
         headers: { Authorization: token ? `Bearer ${token}` : '' },
       });
       if (!res.ok) return null;
