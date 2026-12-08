@@ -44,6 +44,7 @@ import {
   stripCallbackParams,
   type QuickBooksStatus,
 } from "@/components/quickbooks/quickbooksLogic";
+import { SupplierMatchingWorkbook } from "@/components/quickbooks/SupplierMatchingWorkbook";
 
 function formatStamp(value?: string | null): string {
   if (!value) return "—";
@@ -731,6 +732,14 @@ function BulkUnmatchedSupplierReview({ onChanged }: { onChanged: () => Promise<v
         <h3 className="text-sm font-medium">Unmatched QuickBooks suppliers</h3>
         <p className="text-sm text-muted-foreground">Classification is read-only. Imports create pending SCM suppliers only; exclusions never modify QuickBooks.</p>
       </div>
+      <SupplierMatchingWorkbook
+        filter={filter}
+        search={search}
+        onApplied={async () => {
+          await onChanged();
+          if (preview) await previewQuery.refetch();
+        }}
+      />
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" onClick={() => void loadPreview()} disabled={previewQuery.isFetching || busy}>
           {previewQuery.isFetching && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

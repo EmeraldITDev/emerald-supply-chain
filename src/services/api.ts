@@ -5243,6 +5243,49 @@ export interface QuickBooksBulkSupplierResponse {
   processed: number;
 }
 
+export type QuickBooksWorkbookAction = "MATCH" | "IMPORT_NEW" | "EXCLUDE";
+
+export interface QuickBooksWorkbookRow {
+  row_number: number;
+  quickbooks_vendor_id: string;
+  currency: string;
+  quickbooks_name: string | null;
+  action: QuickBooksWorkbookAction | string;
+  scm_vendor_code: string;
+  vendor_id: number | null;
+  vendor_name: string | null;
+  notes: string;
+  status: "ready" | "no_change" | "error";
+  errors: string[];
+  warnings: string[];
+  result: "matched" | "imported" | "excluded" | "already_linked" | "skipped" | "conflict" | "failed" | null;
+  result_message: string | null;
+}
+
+export interface QuickBooksWorkbookImport {
+  id: number;
+  file_name: string;
+  status: "previewed" | "applying" | "applied";
+  created_at: string | null;
+  applied_at: string | null;
+  summary: {
+    rows_read: number;
+    skipped: number;
+    actionable: number;
+    ready: number;
+    no_change: number;
+    errors: number;
+    ready_by_action: Record<QuickBooksWorkbookAction, number>;
+  };
+  progress: {
+    total: number;
+    applied: number;
+    remaining: number;
+    results: Record<string, number>;
+  };
+  rows: QuickBooksWorkbookRow[];
+}
+
 export interface QuickBooksSupplierMapping {
   id: number;
   vendor_id: number;
@@ -5358,6 +5401,55 @@ export const quickbooksApi = {
 
   bulkRestoreSupplierExclusions: (exclusion_ids: number[]): Promise<ApiResponse<QuickBooksBulkSupplierResponse>> =>
     apiRequest('/quickbooks/suppliers/bulk-restore-exclusions', { method: 'POST', body: JSON.stringify({ exclusion_ids }) }),
+
+  /** Download the supplier matching workbook (.xlsx) or a CSV of its match worksheet. */
+  downloadSupplierWorkbook: async (params: { format: 'xlsx' | 'csv'; filter?: string; search?: string }): Promise<ApiResponse<void>> => {
+    const { token } = getAuthToken();
+    if (!token) return { success: false, error: 'Authentication required. Please log in again.' };
+    const query = new URLSearchParams({ format: params.format });
+    if (params.filter) query.set('filter', params.filter);
+    if (params.search) query.set('search', params.search);
+    try {
+      // No client timeout: the export pulls every supplier from QuickBooks first.
+      const response = await fetch(`${API_BASE_URL}/quickbooks/suppliers/reconciliation/workbook?${query.toString()}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const firstFieldError = errorData.errors ? Object.values(errorData.errors as Record<string, string[]>)[0]?.[0] : undefined;
+        return { success: false, error: firstFieldError || errorData.message || errorData.error || `Could not download the workbook (status ${response.status}).`, status: response.status };
+      }
+      const disposition = response.headers.get('Content-Disposition') ?? '';
+      const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+      const filename = match?.[1]?.replace(/['"]/g, '') || `quickbooks-supplier-matching.${params.format}`;
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Network error - could not download the workbook.' };
+    }
+  },
+
+  /** Upload a filled workbook. The server checks every row and saves nothing until it is applied. */
+  uploadSupplierWorkbook: (file: File): Promise<ApiResponse<QuickBooksWorkbookImport>> => {
+    const body = new FormData();
+    body.append('file', file);
+    return apiRequest('/quickbooks/suppliers/reconciliation/workbook/imports', { method: 'POST', body });
+  },
+
+  supplierWorkbookImport: (id: number): Promise<ApiResponse<QuickBooksWorkbookImport>> =>
+    apiRequest(`/quickbooks/suppliers/reconciliation/workbook/imports/${id}`),
+
+  /** Apply the next chunk of ready rows; call again until progress.remaining is 0. */
+  applySupplierWorkbookImport: (id: number): Promise<ApiResponse<QuickBooksWorkbookImport>> =>
+    apiRequest(`/quickbooks/suppliers/reconciliation/workbook/imports/${id}/apply`, { method: 'POST', body: JSON.stringify({}) }),
 
   approveSupplierMapping: (input: {
     vendor_id: number;
