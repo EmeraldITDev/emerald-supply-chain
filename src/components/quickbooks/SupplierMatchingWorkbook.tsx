@@ -56,17 +56,17 @@ export function SupplierMatchingWorkbook({
   onApplied: () => Promise<void> | void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
-  const [downloading, setDownloading] = useState<"xlsx" | "csv" | null>(null);
+  const [downloading, setDownloading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [applying, setApplying] = useState(false);
   const [batch, setBatch] = useState<QuickBooksWorkbookImport | null>(null);
   const [view, setView] = useState<RowView>("errors");
-  const busy = downloading !== null || uploading || applying;
+  const busy = downloading || uploading || applying;
 
-  const download = async (format: "xlsx" | "csv") => {
-    setDownloading(format);
-    const response = await quickbooksApi.downloadSupplierWorkbook({ format, filter, search: search.trim() || undefined });
-    setDownloading(null);
+  const download = async () => {
+    setDownloading(true);
+    const response = await quickbooksApi.downloadSupplierWorkbook({ filter, search: search.trim() || undefined });
+    setDownloading(false);
     if (!response.success) toast.error(response.error ?? "Could not download the workbook.");
   };
 
@@ -144,18 +144,14 @@ export function SupplierMatchingWorkbook({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" onClick={() => void download("xlsx")} disabled={busy}>
-          {downloading === "xlsx" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+        <Button variant="outline" onClick={() => void download()} disabled={busy}>
+          {downloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
           Download workbook (.xlsx)
-        </Button>
-        <Button variant="ghost" onClick={() => void download("csv")} disabled={busy}>
-          {downloading === "csv" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          CSV
         </Button>
         <input
           ref={fileInput}
           type="file"
-          accept=".xlsx,.csv"
+          accept=".xlsx"
           className="hidden"
           onChange={(event) => void upload(event.target.files?.[0])}
         />

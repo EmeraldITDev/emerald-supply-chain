@@ -5402,11 +5402,11 @@ export const quickbooksApi = {
   bulkRestoreSupplierExclusions: (exclusion_ids: number[]): Promise<ApiResponse<QuickBooksBulkSupplierResponse>> =>
     apiRequest('/quickbooks/suppliers/bulk-restore-exclusions', { method: 'POST', body: JSON.stringify({ exclusion_ids }) }),
 
-  /** Download the supplier matching workbook (.xlsx) or a CSV of its match worksheet. */
-  downloadSupplierWorkbook: async (params: { format: 'xlsx' | 'csv'; filter?: string; search?: string }): Promise<ApiResponse<void>> => {
+  /** Download the supplier matching workbook (.xlsx). */
+  downloadSupplierWorkbook: async (params: { filter?: string; search?: string } = {}): Promise<ApiResponse<void>> => {
     const { token } = getAuthToken();
     if (!token) return { success: false, error: 'Authentication required. Please log in again.' };
-    const query = new URLSearchParams({ format: params.format });
+    const query = new URLSearchParams();
     if (params.filter) query.set('filter', params.filter);
     if (params.search) query.set('search', params.search);
     try {
@@ -5421,7 +5421,7 @@ export const quickbooksApi = {
       }
       const disposition = response.headers.get('Content-Disposition') ?? '';
       const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-      const filename = match?.[1]?.replace(/['"]/g, '') || `quickbooks-supplier-matching.${params.format}`;
+      const filename = match?.[1]?.replace(/['"]/g, '') || 'quickbooks-supplier-matching.xlsx';
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
