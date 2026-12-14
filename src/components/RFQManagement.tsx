@@ -26,7 +26,9 @@ import { useApp } from "@/contexts/AppContext";
 import { useToast } from "@/hooks/use-toast";
 import { TableSkeleton } from "@/components/LoadingSkeleton";
 import { Plus, Send, Star, TrendingUp, Clock, CheckCircle, AlertCircle, Users, FileText, Award, X, Filter, Loader2 } from "lucide-react";
-import { vendorApi, rfqApi, quotationApi, quotationEvaluationApi } from "@/services/api";
+import { vendorApi, rfqApi, quotationApi, quotationEvaluationApi, mrfApi } from "@/services/api";
+import { useQuery } from "@tanstack/react-query";
+import { toMrfRequest, isMrfReadyForRfq, MRF_READY_FOR_RFQ_STATUS } from "@/utils/mrfRequest";
 import { paymentScheduleApi } from "@/services/paymentScheduleApi";
 import type { PaymentTermTemplate } from "@/types/payment-schedule";
 import { normalizeQuotation, displayNumeric, displayString, displayCurrency, formatDays, formatAmount } from "@/utils/normalizeQuotation";
@@ -342,16 +344,32 @@ export const RFQManagement = ({ onVendorSelected, enabled = true }: RFQManagemen
     return null;
   };
 
+  // Approved MRFs come from the server (the app context only holds the newest 25 MRFs).
+  const approvedMrfsQuery = useQuery({
+    queryKey: queryKeys.mrfs.list({ purpose: "rfq-eligible", status: MRF_READY_FOR_RFQ_STATUS }),
+    enabled: createDialogOpen,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await mrfApi.list({
+        page: 1,
+        per_page: 100,
+        status: MRF_READY_FOR_RFQ_STATUS,
+        sort_by: "created_at",
+        sort_direction: "desc",
+      });
+      if (!res.success || !res.data) throw new Error(res.error || "Failed to load approved MRFs");
+      return res.data.items.map(toMrfRequest);
+    },
+  });
+
   // Get approved MRFs that don't have an active RFQ
   const eligibleMRFs = useMemo(() => {
     const rfqMrfIds = new Set(
       [...contextRfqs, ...rfqs].map((r) => r.mrfId).filter(Boolean),
     );
-    return mrfRequests.filter(m => 
-      (m.status.includes('Approved') || m.currentStage === 'procurement') &&
-      !rfqMrfIds.has(m.id)
-    );
-  }, [mrfRequests, rfqs, contextRfqs]);
+    const source = approvedMrfsQuery.data ?? mrfRequests.filter(isMrfReadyForRfq);
+    return source.filter((m) => !rfqMrfIds.has(m.id));
+  }, [approvedMrfsQuery.data, mrfRequests, rfqs, contextRfqs]);
 
   // Get active vendors sorted by performance (KYC optional — dropdown rows often omit it)
   const activeVendors = useMemo(() => {
@@ -1294,7 +1312,7 @@ export const RFQManagement = ({ onVendorSelected, enabled = true }: RFQManagemen
               <Label>Select MRF (optional path — preferred when an approved request exists)</Label>
               <Select 
                 value={selectedMRF?.id || ''} 
-                onValueChange={(val) => setSelectedMRF(mrfRequests.find(m => m.id === val) || null)}
+                onValueChange={(val) => setSelectedMRF(eligibleMRFs.find((m) => m.id === val) || null)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select an approved MRF" />
@@ -1307,11 +1325,20 @@ export const RFQManagement = ({ onVendorSelected, enabled = true }: RFQManagemen
                   ))}
                 </SelectContent>
               </Select>
-              {eligibleMRFs.length === 0 && (
+              {approvedMrfsQuery.isLoading ? (
+                <p className="text-sm text-muted-foreground">Loading approved MRFs…</p>
+              ) : approvedMrfsQuery.isError ? (
+                <p className="text-sm text-destructive">
+                  Could not load approved MRFs.{" "}
+                  <button type="button" className="underline" onClick={() => void approvedMrfsQuery.refetch()}>
+                    Retry
+                  </button>
+                </p>
+              ) : eligibleMRFs.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   No approved MRFs available — switch to Standalone RFQ, or wait for MRF approval.
                 </p>
-              )}
+              ) : null}
             </div>
             ) : (
             <div className="grid grid-cols-2 gap-4">

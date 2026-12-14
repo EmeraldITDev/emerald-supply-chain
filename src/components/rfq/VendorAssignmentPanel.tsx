@@ -42,9 +42,9 @@ interface Props {
   onDirtyChange?: (dirty: boolean) => void;
 }
 
-/** Per-line vendor assignment during PM / SCD review. Read-only outside review. */
+/** Per-line vendor assignment by PM / SCD: during review, or after approval until emailed. */
 export function VendorAssignmentPanel({ rfq, action, onDirtyChange }: Props) {
-  const editable = rfq.permissions.canReview;
+  const editable = rfq.permissions.canAssignVendors ?? rfq.permissions.canReview;
   const [assignments, setAssignments] = useState<Assignments>(() => fromLines(rfq.lines));
   const saved = useMemo(() => fromLines(rfq.lines), [rfq.lines]);
   const dirty = signature(assignments) !== signature(saved);
@@ -56,6 +56,10 @@ export function VendorAssignmentPanel({ rfq, action, onDirtyChange }: Props) {
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
+
+  // Tab content unmounts when hidden and its unsaved edits are discarded, so clear the
+  // flag; otherwise Approve / Email vendor(s) would stay blocked until a reload.
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   const [picker, setPicker] = useState<{ open: boolean; vendor?: RfqVendorRef | null; lineIds?: number[] }>({ open: false });
   const [externalOpen, setExternalOpen] = useState(false);
@@ -122,9 +126,11 @@ export function VendorAssignmentPanel({ rfq, action, onDirtyChange }: Props) {
           <div>
             <CardTitle className="text-base">Line items &amp; vendors</CardTitle>
             <CardDescription>
-              {editable
-                ? "Assign at least one vendor to every line before approving."
-                : "Vendors invited per line."}
+              {!editable
+                ? "Vendors invited per line."
+                : rfq.state === "approved"
+                  ? "Assign at least one vendor to every line and save, then email vendors."
+                  : "Assign at least one vendor to every line before approving."}
             </CardDescription>
           </div>
           {editable && (
@@ -147,10 +153,19 @@ export function VendorAssignmentPanel({ rfq, action, onDirtyChange }: Props) {
                   <div>
                     <div className="font-medium">
                       {line.lineNo ?? idx + 1}. {line.itemName}
+                      {line.partNumber && <span className="ml-2 text-xs font-normal text-muted-foreground">Part no. {line.partNumber}</span>}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {lineTypeLabel(line.lineType)} · {line.category} · {line.quantity} {line.unit} · {line.currency}
                     </div>
+                    {rfq.lineCustomColumns?.some((c) => line.customValues?.[c]) && (
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        {rfq.lineCustomColumns
+                          .filter((c) => line.customValues?.[c])
+                          .map((c) => `${c}: ${line.customValues?.[c]}`)
+                          .join(" · ")}
+                      </div>
+                    )}
                     {line.description && <p className="mt-1 text-sm text-muted-foreground">{line.description}</p>}
                     {line.specifications && (
                       <p className="mt-1 text-xs text-muted-foreground">

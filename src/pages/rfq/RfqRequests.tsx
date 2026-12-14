@@ -33,7 +33,7 @@ export default function RfqRequests() {
   const role = getScmRole(user);
   const reviewer = isRfqReviewer(role, user);
   const viewAll = reviewer || role === "executive" || role === "chairman";
-  const canCreate = canCreateRfq(user);
+  const canCreate = canCreateRfq(role, user);
 
   const [params, setParams] = useSearchParams();
   const defaultTab: RfqListTab = reviewer ? "pending_review" : "all";

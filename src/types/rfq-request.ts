@@ -23,6 +23,9 @@ export interface RfqMeta {
   defaultCurrency: string;
   contractTypes: { value: string; label: string }[];
   lineTypes: { value: RfqLineType; label: string }[];
+  incoterms: { value: string; label: string }[];
+  defaultTermsAndConditions: string;
+  limits: { customFields: number; lineCustomColumns: number };
   access: {
     canCreate: boolean;
     isReviewer: boolean;
@@ -55,6 +58,8 @@ export interface RfqLine {
   unit: string;
   specifications: string | null;
   currency: string;
+  partNumber?: string | null;
+  customValues?: Record<string, string>;
   awardStatus?: "open" | "awarded" | "no_award";
   noAwardReason?: string | null;
   vendors?: RfqLineVendor[];
@@ -167,11 +172,30 @@ export interface RfqRevision {
   createdAt: string | null;
 }
 
+export interface RfqCustomField {
+  label: string;
+  value: string;
+}
+
+/** Fields from the Emerald RFQ template (shared by workspace and vendor views). */
+export interface RfqDocumentFields {
+  incoterm: string | null;
+  quoteValidityDays: number | null;
+  requester: { name: string | null; email: string | null; phone: string | null };
+  requesterPhone: string | null;
+  customFields: RfqCustomField[];
+  lineCustomColumns: string[];
+}
+
 export interface RfqPermissions {
   canEdit: boolean;
   canSubmit: boolean;
   canCancel: boolean;
   canReview: boolean;
+  /** Reviewer may change per-line vendors (pending review, or approved before emailing). */
+  canAssignVendors: boolean;
+  /** Creator is a PM/SCD/admin: submitting approves the RFQ directly. */
+  submitApproves: boolean;
   canIssue: boolean;
   canManageDispatch: boolean;
   canRecordOffline: boolean;
@@ -204,7 +228,7 @@ export interface RfqSummary {
   updatedAt: string | null;
 }
 
-export interface RfqDetail extends RfqSummary {
+export interface RfqDetail extends RfqSummary, RfqDocumentFields {
   description: string | null;
   paymentTerms: string | null;
   deliveryTerms: string | null;
@@ -237,6 +261,8 @@ export interface RfqLineInput {
   unit: string;
   specifications?: string;
   currency: string;
+  partNumber?: string;
+  customValues?: Record<string, string>;
 }
 
 export interface RfqInput {
@@ -248,6 +274,11 @@ export interface RfqInput {
   deliveryTerms?: string;
   termsAndConditions?: string;
   notes?: string;
+  incoterm?: string;
+  quoteValidityDays?: number;
+  requesterPhone?: string;
+  customFields?: RfqCustomField[];
+  lineCustomColumns?: string[];
   lines: RfqLineInput[];
   submit?: boolean;
 }
@@ -307,7 +338,7 @@ export interface RfqExternalVendorResult {
 }
 
 /** Vendor-portal view (only the vendor's own lines). */
-export interface VendorRfqRequest {
+export interface VendorRfqRequest extends RfqDocumentFields {
   id: string;
   rfqType: "multi_line";
   formattedId: string;
@@ -320,6 +351,7 @@ export interface VendorRfqRequest {
   deadlinePassed: boolean;
   canQuote: boolean;
   canDecline: boolean;
+  issuedAt?: string | null;
   paymentTerms: string | null;
   deliveryTerms: string | null;
   termsAndConditions: string | null;

@@ -89,9 +89,12 @@ type RfqAccessUser = {
   designatedRequisitionCreator?: boolean;
 } | null | undefined;
 
-/** Only the department's designated requisition creator raises RFQs. */
-export function canCreateRfq(user: RfqAccessUser): boolean {
-  return Boolean(user?.designatedRequisitionCreator);
+/**
+ * Designated requisition creators, plus procurement (PM / SCD) and admins.
+ * A reviewer's own RFQ is approved on submit (server rule: RfqRoles::canCreate).
+ */
+export function canCreateRfq(role: string | null | undefined, user: RfqAccessUser): boolean {
+  return Boolean(user?.designatedRequisitionCreator) || isRfqReviewer(role, user);
 }
 
 /** PM / SCD (or admin) review, assign vendors, issue and award RFQs. */
@@ -109,8 +112,7 @@ export function isRfqScd(role?: string | null, user?: RfqAccessUser): boolean {
 /** Who sees the RFQs module: creators, reviewers, and read-only executive / chairman. */
 export function canAccessRfqRequests(role?: string | null, user?: RfqAccessUser): boolean {
   return (
-    canCreateRfq(user) ||
-    isRfqReviewer(role, user) ||
+    canCreateRfq(role, user) ||
     role === "executive" ||
     role === "chairman"
   );

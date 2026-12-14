@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, ReactNode, useEffect, useCa
 import { mrfApi, srfApi, rfqApi } from "@/services/api";
 import { normalizeQuotation } from "@/utils/normalizeQuotation";
 import { toSrfRequest } from "@/utils/srfRequest";
-import { mrfCurrency } from "@/utils/currency";
+import { toMrfRequest } from "@/utils/mrfRequest";
 import type { MRF, SRF, RFQ as RFQType } from "@/types";
 
 // Types
@@ -355,29 +355,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       if (response.success && response.data?.items) {
         const rawData = response.data.items;
         // Convert API MRF type to AppContext MRFRequest type
-        const converted = rawData.map((mrf: MRF) => ({
-          id: mrf.id,
-          title: mrf.title,
-          category: mrf.category,
-          description: mrf.description,
-          quantity: String(mrf.quantity),
-          estimatedCost: String(mrf.estimated_cost || mrf.estimatedCost || 0),
-          currency: mrfCurrency(mrf),
-          urgency: String(mrf.urgency).toLowerCase(),
-          justification: mrf.justification,
-          status: mrf.status,
-          date: mrf.created_at || mrf.date || "",
-          requester: mrf.requester_name || mrf.requester || "Unknown",
-          department: mrf.department,
-          currentStage: (mrf.current_stage || mrf.currentStage || "submitted") as any,
-          approvalHistory: (mrf.approval_history || mrf.approvalHistory || []) as any,
-          rejectionReason: mrf.rejection_reason || mrf.rejectionReason,
-          isResubmission: mrf.is_resubmission || mrf.isResubmission,
-          poNumber: mrf.po_number || mrf.poNumber,
-          unsignedPOUrl: mrf.unsigned_po_url || mrf.unsignedPOUrl,
-          signedPOUrl: mrf.signed_po_url || mrf.signedPOUrl,
-          poVersion: mrf.po_version || mrf.poVersion || 1,
-        }));
+        const converted = rawData.map((mrf: MRF) => toMrfRequest(mrf));
         setMrfRequests(converted);
       }
     } catch (error) {

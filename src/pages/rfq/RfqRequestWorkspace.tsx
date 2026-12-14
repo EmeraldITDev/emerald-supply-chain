@@ -25,8 +25,10 @@ type WorkspaceTab = "overview" | "vendors" | "quotes" | "award" | "history";
 
 const SENT_STATES: RfqState[] = ["issued", "award_pending_approval", "awarded", "po_created"];
 
-function defaultTab(state: RfqState): WorkspaceTab {
-  if (state === "approved") return "vendors";
+function defaultTab(rfq: RfqDetail): WorkspaceTab {
+  const state = rfq.state;
+  // Approved without vendors on every line (e.g. a reviewer's own RFQ): assign first.
+  if (state === "approved") return rfq.lines.every((l) => l.vendors?.length) ? "vendors" : "overview";
   if (state === "issued") return "quotes";
   if (state === "award_pending_approval" || state === "awarded" || state === "po_created") return "award";
   return "overview";
@@ -51,14 +53,14 @@ export default function RfqRequestWorkspace() {
   const [vendorsDirty, setVendorsDirty] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
 
-  const tab = (params.get("tab") as WorkspaceTab | null) ?? (rfq ? defaultTab(rfq.state) : "overview");
+  const tab = (params.get("tab") as WorkspaceTab | null) ?? (rfq ? defaultTab(rfq) : "overview");
   const setTab = (t: string) => setParams({ tab: t }, { replace: true });
 
   // When the state moves on (approve → issue → award), follow it unless the user picked a tab.
   const [lastState, setLastState] = useState<RfqState | null>(null);
   useEffect(() => {
     if (!rfq) return;
-    if (lastState && lastState !== rfq.state) setParams({ tab: defaultTab(rfq.state) }, { replace: true });
+    if (lastState && lastState !== rfq.state) setParams({ tab: defaultTab(rfq) }, { replace: true });
     setLastState(rfq.state);
   }, [rfq, lastState, setParams]);
 
@@ -120,9 +122,14 @@ export default function RfqRequestWorkspace() {
             {p.canSubmit && (
               <PendingButton
                 isPending={action.pending === "submit"}
-                onClick={() => action.run("submit", () => rfqRequestApi.submit(rfq.id), "RFQ submitted for review")}
+                onClick={() =>
+                  action.run("submit", () => rfqRequestApi.submit(rfq.id), (d) =>
+                    d.state === "approved" ? "RFQ approved — assign vendors, then email them" : "RFQ submitted for review",
+                  )
+                }
               >
-                <Send className="mr-2 h-4 w-4" /> {rfq.state === "rejected" ? "Resubmit" : "Submit for review"}
+                <Send className="mr-2 h-4 w-4" />{" "}
+                {p.submitApproves ? "Submit & approve" : rfq.state === "rejected" ? "Resubmit" : "Submit for review"}
               </PendingButton>
             )}
             {p.canCancel && (
@@ -150,11 +157,23 @@ export default function RfqRequestWorkspace() {
         {rfq.state === "approved" && p.canIssue && (
           <Alert className="border-sky-300 bg-sky-50/60 dark:bg-sky-950/20">
             <Send className="h-4 w-4" />
-            <AlertTitle>Approved — ready to send</AlertTitle>
-            <AlertDescription>
-              Open <button className="underline" onClick={() => setTab("vendors")}>Vendors &amp; emails</button> and click
-              “Email vendor{rfq.lines.flatMap((l) => l.vendors ?? []).length === 1 ? "" : "s"}”.
-            </AlertDescription>
+            {rfq.lines.every((l) => l.vendors?.length) ? (
+              <>
+                <AlertTitle>Approved — ready to send</AlertTitle>
+                <AlertDescription>
+                  Open <button className="underline" onClick={() => setTab("vendors")}>Vendors &amp; emails</button> and click
+                  “Email vendor{rfq.lines.flatMap((l) => l.vendors ?? []).length === 1 ? "" : "s"}”.
+                </AlertDescription>
+              </>
+            ) : (
+              <>
+                <AlertTitle>Approved — assign vendors</AlertTitle>
+                <AlertDescription>
+                  On <button className="underline" onClick={() => setTab("overview")}>Lines &amp; vendors</button>, assign at
+                  least one vendor to every line and save. Then email them from Vendors &amp; emails.
+                </AlertDescription>
+              </>
+            )}
           </Alert>
         )}
 
@@ -174,7 +193,7 @@ export default function RfqRequestWorkspace() {
           </TabsContent>
 
           <TabsContent value="vendors" className="mt-4">
-            <VendorDispatchTable rfq={rfq} action={action} />
+            <VendorDispatchTable rfq={rfq} action={action} hasUnsavedVendors={vendorsDirty} />
           </TabsContent>
 
           <TabsContent value="quotes" className="mt-4">
@@ -221,6 +240,21 @@ function DetailsCard({ rfq }: { rfq: RfqDetail }) {
       </CardHeader>
       <CardContent className="grid gap-4 md:grid-cols-2">
         <Field label="Description">{rfq.description !== rfq.title ? rfq.description : null}</Field>
+        <Field label="Requester">
+          {[rfq.requester?.name, rfq.requester?.email, rfq.requester?.phone].filter(Boolean).join("\n") || null}
+        </Field>
+        <Field label="Incoterm · Quote validity">
+          {[rfq.incoterm, rfq.quoteValidityDays ? `${rfq.quoteValidityDays} days validity` : null].filter(Boolean).join(" · ") ||
+            null}
+        </Field>
+        {(rfq.customFields ?? []).map((f, i) => (
+          <Field key={`${f.label}-${i}`} label={f.label}>
+            {f.value || null}
+          </Field>
+        ))}
+        {(rfq.lineCustomColumns ?? []).length > 0 && (
+          <Field label="Extra item columns">{rfq.lineCustomColumns.join(", ")}</Field>
+        )}
         <Field label="Payment terms">{rfq.paymentTerms}</Field>
         <Field label="Delivery terms">{rfq.deliveryTerms}</Field>
         <Field label="Terms & conditions">{rfq.termsAndConditions}</Field>

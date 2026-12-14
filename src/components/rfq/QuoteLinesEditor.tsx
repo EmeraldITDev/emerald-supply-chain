@@ -45,9 +45,18 @@ export function QuoteLinesEditor({ lines, draft, onChange, disabled }: Props) {
                     {l.lineNo ?? idx + 1}. {l.itemName}
                   </div>
                   <div className="text-xs text-muted-foreground">
+                    {l.partNumber ? `Part no. ${l.partNumber} · ` : ""}
                     {lineTypeLabel(l.lineType)} · {l.quantity} {l.unit} · <span className="font-medium">{l.currency}</span>
                   </div>
+                  {l.description && <div className="text-xs text-muted-foreground">{l.description}</div>}
                   {l.specifications && <div className="text-xs text-muted-foreground">Specs: {l.specifications}</div>}
+                  {Object.entries(l.customValues ?? {}).length > 0 && (
+                    <div className="text-xs text-muted-foreground">
+                      {Object.entries(l.customValues ?? {})
+                        .map(([k, v]) => `${k}: ${v}`)
+                        .join(" · ")}
+                    </div>
+                  )}
                 </TableCell>
                 <TableCell>
                   <Switch

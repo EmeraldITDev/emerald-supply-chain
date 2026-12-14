@@ -12,7 +12,24 @@ const HEADER_FIELDS: { key: keyof RfqRevisionSnapshot; label: string }[] = [
   { key: "deliveryTerms", label: "Delivery terms" },
   { key: "termsAndConditions", label: "Terms & conditions" },
   { key: "notes", label: "Notes" },
+  { key: "incoterm", label: "Incoterm" },
+  { key: "quoteValidityDays", label: "Quote validity (days)" },
+  { key: "requesterPhone", label: "Requester phone" },
 ];
+
+/** Stable text for custom fields / columns / line values so changes show as one entry. */
+const customText = (v: unknown): string => {
+  if (Array.isArray(v)) {
+    return v.length
+      ? v.map((x) => (typeof x === "object" && x ? `${(x as { label?: string }).label}=${(x as { value?: string }).value ?? ""}` : String(x))).join("; ")
+      : "—";
+  }
+  if (v && typeof v === "object") {
+    const entries = Object.entries(v as Record<string, unknown>);
+    return entries.length ? entries.map(([k, x]) => `${k}=${String(x)}`).join("; ") : "—";
+  }
+  return show(v);
+};
 
 const LINE_FIELDS: { key: keyof RfqLine; label: string }[] = [
   { key: "lineType", label: "type" },
@@ -23,6 +40,7 @@ const LINE_FIELDS: { key: keyof RfqLine; label: string }[] = [
   { key: "unit", label: "unit" },
   { key: "specifications", label: "specs" },
   { key: "currency", label: "currency" },
+  { key: "partNumber", label: "part no." },
 ];
 
 const show = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : String(v));
@@ -33,6 +51,16 @@ function diff(prev: RfqRevisionSnapshot, next: RfqRevisionSnapshot): string[] {
   HEADER_FIELDS.forEach(({ key, label }) => {
     const a = key === "quotationDeadline" ? formatRfqDateTime(prev[key] as string) : show(prev[key]);
     const b = key === "quotationDeadline" ? formatRfqDateTime(next[key] as string) : show(next[key]);
+    if (a !== b) out.push(`${label}: "${a}" → "${b}"`);
+  });
+  (
+    [
+      ["customFields", "Custom fields"],
+      ["lineCustomColumns", "Extra item columns"],
+    ] as const
+  ).forEach(([key, label]) => {
+    const a = customText(prev[key]);
+    const b = customText(next[key]);
     if (a !== b) out.push(`${label}: "${a}" → "${b}"`);
   });
 
@@ -50,6 +78,9 @@ function diff(prev: RfqRevisionSnapshot, next: RfqRevisionSnapshot): string[] {
     const changes = LINE_FIELDS.filter(({ key }) => show(old[key]) !== show(l[key])).map(
       ({ key, label }) => `${label} "${show(old[key])}" → "${show(l[key])}"`,
     );
+    if (customText(old.customValues) !== customText(l.customValues)) {
+      changes.push(`extra columns "${customText(old.customValues)}" → "${customText(l.customValues)}"`);
+    }
     if (changes.length) out.push(`Line "${show(l.itemName)}": ${changes.join(", ")}`);
   });
   prevLines.forEach((l) => {

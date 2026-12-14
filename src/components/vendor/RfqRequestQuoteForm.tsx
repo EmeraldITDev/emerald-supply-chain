@@ -113,6 +113,38 @@ export function RfqRequestQuoteForm({ rfqId, onChanged }: { rfqId: string; onCha
           <span className={rfq.deadlinePassed ? "font-medium text-destructive" : "font-medium"}>{formatRfqDateTime(rfq.quotationDeadline)}</span>
         </p>
         {rfq.description && rfq.description !== rfq.title && <p className="text-sm">{rfq.description}</p>}
+        {(rfq.incoterm || rfq.quoteValidityDays || rfq.requester?.name || (rfq.customFields ?? []).length > 0) && (
+          <dl className="grid gap-x-6 gap-y-1 pt-1 text-sm sm:grid-cols-2">
+            {rfq.incoterm && (
+              <div className="flex gap-2">
+                <dt className="text-muted-foreground">Incoterm:</dt>
+                <dd className="font-medium">{rfq.incoterm}</dd>
+              </div>
+            )}
+            {rfq.quoteValidityDays ? (
+              <div className="flex gap-2">
+                <dt className="text-muted-foreground">Quote validity:</dt>
+                <dd className="font-medium">{rfq.quoteValidityDays} days</dd>
+              </div>
+            ) : null}
+            {rfq.requester?.name && (
+              <div className="flex gap-2">
+                <dt className="text-muted-foreground">Requester:</dt>
+                <dd>
+                  {rfq.requester.name}
+                  {rfq.requester.email ? ` (${rfq.requester.email})` : ""}
+                  {rfq.requester.phone ? ` · ${rfq.requester.phone}` : ""}
+                </dd>
+              </div>
+            )}
+            {(rfq.customFields ?? []).map((f, i) => (
+              <div key={`${f.label}-${i}`} className="flex gap-2">
+                <dt className="text-muted-foreground">{f.label}:</dt>
+                <dd>{f.value || "—"}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
 
       {rfq.declinedAt && (

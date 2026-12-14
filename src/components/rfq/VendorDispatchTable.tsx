@@ -21,6 +21,8 @@ import type { useRfqAction } from "./useRfq";
 interface Props {
   rfq: RfqDetail;
   action: ReturnType<typeof useRfqAction>;
+  /** Unsaved vendor changes on the Lines & vendors tab (approved RFQs). */
+  hasUnsavedVendors?: boolean;
 }
 
 type VendorRow = RfqVendorRef & { lineIds: number[]; dispatch?: RfqDispatch };
@@ -61,7 +63,7 @@ function Response({ d }: { d?: RfqDispatch }) {
 }
 
 /** "Email vendor(s)" + per-vendor email status, resend, add vendor after issue, deadline extension. */
-export function VendorDispatchTable({ rfq, action }: Props) {
+export function VendorDispatchTable({ rfq, action, hasUnsavedVendors = false }: Props) {
   const { toast } = useToast();
   const [deadlineDialog, setDeadlineDialog] = useState<null | "issue" | "extend">(null);
   const [newDeadline, setNewDeadline] = useState("");
@@ -91,6 +93,13 @@ export function VendorDispatchTable({ rfq, action }: Props) {
   const canManage = rfq.permissions.canManageDispatch;
   const vendorCount = rows.length;
   const emailLabel = vendorCount === 1 ? "Email vendor" : `Email vendors (${vendorCount})`;
+  const linesWithoutVendor = rfq.lines.filter((l) => !(l.vendors?.length));
+  const emailBlockedReason =
+    linesWithoutVendor.length > 0
+      ? `Assign a vendor to every line first (${linesWithoutVendor.length} without a vendor).`
+      : hasUnsavedVendors
+        ? "Save your vendor changes on the Lines & vendors tab first."
+        : null;
 
   const issue = (deadlineIso?: string) =>
     action.run(
@@ -141,9 +150,16 @@ export function VendorDispatchTable({ rfq, action }: Props) {
         </div>
         <div className="flex flex-wrap gap-2">
           {canIssue && (
-            <PendingButton isPending={action.pending === "issue"} disabled={vendorCount === 0} onClick={onEmailClick}>
-              <Mail className="mr-2 h-4 w-4" /> {emailLabel}
-            </PendingButton>
+            <div className="flex flex-col items-end gap-1">
+              <PendingButton
+                isPending={action.pending === "issue"}
+                disabled={vendorCount === 0 || emailBlockedReason !== null}
+                onClick={onEmailClick}
+              >
+                <Mail className="mr-2 h-4 w-4" /> {emailLabel}
+              </PendingButton>
+              {emailBlockedReason && <p className="text-xs text-destructive">{emailBlockedReason}</p>}
+            </div>
           )}
           {canManage && (
             <>

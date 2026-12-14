@@ -16,8 +16,19 @@ export function emptyLine(currency = "NGN", lineType: RfqLineType = "material"):
     unit: lineType === "service" ? "job" : "pcs",
     specifications: "",
     currency,
+    partNumber: "",
+    customValues: {},
   };
 }
+
+/** A creator-defined header field (label + value) in the form. */
+export interface CustomFieldDraft {
+  key: string;
+  label: string;
+  value: string;
+}
+
+export const newCustomField = (): CustomFieldDraft => ({ key: newLineKey(), label: "", value: "" });
 
 /** Field-level errors keyed by `${index}.${field}`. */
 export type LineErrors = Record<string, string>;

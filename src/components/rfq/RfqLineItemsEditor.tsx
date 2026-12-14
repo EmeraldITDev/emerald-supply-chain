@@ -1,4 +1,6 @@
-import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ArrowDown, ArrowUp, Columns3, Copy, Plus, Trash2, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,9 +19,54 @@ interface Props {
   defaultCurrency: string;
   errors?: LineErrors;
   disabled?: boolean;
+  /** Extra columns the creator added to the item table (e.g. "Model", "Drawing No."). */
+  columns: string[];
+  onColumnsChange: (columns: string[]) => void;
+  maxColumns?: number;
 }
 
-export function RfqLineItemsEditor({ lines, onChange, categories, currencies, defaultCurrency, errors = {}, disabled }: Props) {
+export function RfqLineItemsEditor({
+  lines,
+  onChange,
+  categories,
+  currencies,
+  defaultCurrency,
+  errors = {},
+  disabled,
+  columns,
+  onColumnsChange,
+  maxColumns = 8,
+}: Props) {
+  const [newColumn, setNewColumn] = useState("");
+  const [columnError, setColumnError] = useState<string | null>(null);
+
+  const addColumn = () => {
+    const name = newColumn.trim();
+    if (!name) return;
+    if (columns.some((c) => c.toLowerCase() === name.toLowerCase())) {
+      setColumnError("That column already exists");
+      return;
+    }
+    if (columns.length >= maxColumns) {
+      setColumnError(`Up to ${maxColumns} extra columns`);
+      return;
+    }
+    onColumnsChange([...columns, name]);
+    setNewColumn("");
+    setColumnError(null);
+  };
+  const removeColumn = (name: string) => {
+    onColumnsChange(columns.filter((c) => c !== name));
+    onChange(
+      lines.map((l) => {
+        if (!l.customValues || !(name in l.customValues)) return l;
+        const rest = { ...l.customValues };
+        delete rest[name];
+        return { ...l, customValues: rest };
+      }),
+    );
+  };
+
   const update = (i: number, patch: Partial<RfqLineDraft>) =>
     onChange(lines.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
   const remove = (i: number) => onChange(lines.filter((_, idx) => idx !== i));
@@ -31,7 +78,7 @@ export function RfqLineItemsEditor({ lines, onChange, categories, currencies, de
     onChange(next);
   };
   const duplicate = (i: number) => {
-    const copy = { ...lines[i], key: newLineKey(), id: undefined };
+    const copy = { ...lines[i], key: newLineKey(), id: undefined, customValues: { ...(lines[i].customValues ?? {}) } };
     onChange([...lines.slice(0, i + 1), copy, ...lines.slice(i + 1)]);
   };
   const add = () => {
@@ -43,6 +90,52 @@ export function RfqLineItemsEditor({ lines, onChange, categories, currencies, de
 
   return (
     <div className="space-y-4">
+      <div className="rounded-lg border border-dashed p-3 space-y-2">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <Columns3 className="h-4 w-4" /> Extra item columns
+          <span className="font-normal text-muted-foreground">— optional fields every line needs (shown as columns on the vendor PDF)</span>
+        </div>
+        {columns.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {columns.map((c) => (
+              <Badge key={c} variant="secondary" className="gap-1 pr-1">
+                {c}
+                <button
+                  type="button"
+                  className="rounded p-0.5 hover:bg-muted-foreground/20"
+                  onClick={() => removeColumn(c)}
+                  disabled={disabled}
+                  aria-label={`Remove column ${c}`}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </Badge>
+            ))}
+          </div>
+        )}
+        <div className="flex max-w-md gap-2">
+          <Input
+            value={newColumn}
+            disabled={disabled || columns.length >= maxColumns}
+            placeholder="Column name, e.g. Model or Drawing No."
+            onChange={(e) => {
+              setNewColumn(e.target.value);
+              setColumnError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addColumn();
+              }
+            }}
+          />
+          <Button type="button" variant="outline" onClick={addColumn} disabled={disabled || !newColumn.trim()}>
+            <Plus className="mr-1 h-4 w-4" /> Add column
+          </Button>
+        </div>
+        {columnError && <p className="text-xs text-destructive">{columnError}</p>}
+      </div>
+
       {lines.map((line, i) => (
         <div key={line.key} className="rounded-lg border p-4 space-y-3 bg-card">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -101,8 +194,17 @@ export function RfqLineItemsEditor({ lines, onChange, categories, currencies, de
           </div>
 
           <div className="grid gap-3 md:grid-cols-12">
-            <div className="md:col-span-5 space-y-1">
-              <Label>Item name *</Label>
+            <div className="md:col-span-2 space-y-1">
+              <Label>Item ref / Part no.</Label>
+              <Input
+                value={line.partNumber ?? ""}
+                disabled={disabled}
+                placeholder="e.g. 4404091127"
+                onChange={(e) => update(i, { partNumber: e.target.value })}
+              />
+            </div>
+            <div className="md:col-span-3 space-y-1">
+              <Label>Item name (short text) *</Label>
               <Input
                 value={line.itemName}
                 disabled={disabled}
@@ -167,7 +269,7 @@ export function RfqLineItemsEditor({ lines, onChange, categories, currencies, de
               </Select>
             </div>
             <div className="md:col-span-6 space-y-1">
-              <Label>Description</Label>
+              <Label>Description (long text)</Label>
               <Textarea
                 rows={2}
                 value={line.description ?? ""}
@@ -181,10 +283,20 @@ export function RfqLineItemsEditor({ lines, onChange, categories, currencies, de
                 rows={2}
                 value={line.specifications ?? ""}
                 disabled={disabled}
-                placeholder="Part numbers, standards, brand, dimensions…"
+                placeholder="Standards, brand, dimensions, ratings…"
                 onChange={(e) => update(i, { specifications: e.target.value })}
               />
             </div>
+            {columns.map((c) => (
+              <div key={c} className="md:col-span-3 space-y-1">
+                <Label>{c}</Label>
+                <Input
+                  value={line.customValues?.[c] ?? ""}
+                  disabled={disabled}
+                  onChange={(e) => update(i, { customValues: { ...(line.customValues ?? {}), [c]: e.target.value } })}
+                />
+              </div>
+            ))}
           </div>
         </div>
       ))}
