@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useMemo, useCallback } from "react";
+import { UnregisteredBadge } from "@/components/rfq/RfqBadges";
 import { useScmAppRefreshListener } from "@/hooks/useScmAppRefreshListener";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -568,6 +569,7 @@ const Vendors = () => {
       numberOfEmployees: vendor.number_of_employees ?? vendor.numberOfEmployees ?? null,
       yearEstablished: vendor.year_established ?? vendor.yearEstablished ?? null,
       website: vendor.website ?? null,
+      isUnregistered: Boolean(vendor.isUnregistered),
     }));
   }, [vendorApiItems, contextVendors, loadingVendors]);
 
@@ -1178,6 +1180,7 @@ const Vendors = () => {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold whitespace-nowrap">{vendor.id}</span>
                       <span className="text-sm truncate min-w-0">{vendor.name}</span>
+                      {(vendor as { isUnregistered?: boolean }).isUnregistered && <UnregisteredBadge />}
                       <Badge className={getStatusColor(vendor.status)}>{vendor.status}</Badge>
                       <Badge className={getStatusColor(vendor.kyc)}>{vendor.kyc}</Badge>
                     </div>

@@ -91,6 +91,7 @@ import { AttachmentList } from "@/components/attachments/AttachmentList";
 import VendorRegistrationsList from "@/components/VendorRegistrationsList";
 import GRNCompletionDialog from "@/components/GRNCompletionDialog";
 import ProcurementDocumentsPanel from "@/components/procurement/ProcurementDocumentsPanel";
+import { VendorInvoiceOnBehalfCard } from "@/components/procurement/VendorInvoiceOnBehalfCard";
 import WorkflowGatesPanel from "@/components/procurement/WorkflowGatesPanel";
 import { MrfBulkActionsBar, MrfSelectCheckbox } from "@/components/procurement/MrfBulkActionsBar";
 import DeliveryConfirmationPanel from "@/components/procurement/DeliveryConfirmationPanel";
@@ -4910,6 +4911,15 @@ const Procurement = () => {
                   }
                   restrictToLmTypes={isProcurementReadOnly}
                   readOnly={isProcurementDocumentsReadOnly(user)}
+                />
+              )}
+              {/* Unregistered (RFQ-external) vendor — PM / SCD uploads the invoice on their behalf */}
+              {isProcurementOperator(getScmRole(user), user) && (
+                <VendorInvoiceOnBehalfCard
+                  mrfId={
+                    getMrfApiId(selectedMRFForPODetails as unknown as MRF) ||
+                    String((selectedMRFForPODetails as any).id ?? "")
+                  }
                 />
               )}
               {/* Phase 3 — Finance AP workflow gates */}

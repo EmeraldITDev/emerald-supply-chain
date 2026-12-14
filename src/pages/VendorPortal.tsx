@@ -24,6 +24,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { EnhancedVendorRegistration } from "@/components/EnhancedVendorRegistration";
 import { VendorQuoteSubmission } from "@/components/VendorQuoteSubmission";
+import { VendorRfqRequestsSection } from "@/components/vendor/RfqRequestQuoteForm";
+import type { VendorRfqRequest } from "@/types/rfq-request";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { formatMRFDate } from "@/utils/dateUtils";
 import { normalizeAttachments } from "@/utils/attachments";
@@ -979,7 +981,11 @@ const VendorPortal = () => {
     : quotations.filter(q => q.vendorId === currentVendorId);
   // Use vendor-specific RFQs fetched from API, filter to only show Open ones
   // Also include RFQs that don't have a status set (assume they're open)
-  const openVendorRfqs = vendorRfqs.filter(r => {
+  // Multi-line RFQs (new RFQ module) have their own section + quote form.
+  const isMultiLineRfq = (r: unknown) => (r as { rfqType?: string })?.rfqType === "multi_line";
+  const multiLineVendorRfqs = vendorRfqs.filter(isMultiLineRfq) as unknown as VendorRfqRequest[];
+  const legacyVendorRfqs = vendorRfqs.filter((r) => !isMultiLineRfq(r));
+  const openVendorRfqs = legacyVendorRfqs.filter(r => {
     // Hide RFQs the vendor already submitted a non-draft quotation for
     const alreadySubmitted = vendorQuotations.some(
       q => q.rfqId === r.id && !q.isDraft
@@ -992,7 +998,9 @@ const VendorPortal = () => {
       r.status.toLowerCase() === "open" ||
       (!r.has_submitted_quote && !r.responded);
   });
-  const newRfqCount = openVendorRfqs.filter(r => !r.viewed_at || !r.responded).length;
+  const newRfqCount =
+    openVendorRfqs.filter(r => !r.viewed_at || !r.responded).length +
+    multiLineVendorRfqs.filter((r) => r.canQuote && !r.hasSubmittedQuote && !r.declinedAt).length;
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -1475,6 +1483,7 @@ const VendorPortal = () => {
           </TabsList>
 
           <TabsContent value="rfqs" className="space-y-4">
+            <VendorRfqRequestsSection rfqs={multiLineVendorRfqs} onChanged={fetchVendorRFQs} />
             <Card>
               <CardHeader>
                 <CardTitle>Request for Quotations (RFQs)</CardTitle>
@@ -1489,7 +1498,7 @@ const VendorPortal = () => {
                 ) : openVendorRfqs.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground">
                     <FileText className="h-12 w-12 mx-auto mb-3 opacity-20" />
-                    <p>No open RFQs at the moment</p>
+                    <p>{multiLineVendorRfqs.length ? "No other open RFQs" : "No open RFQs at the moment"}</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -1564,7 +1573,7 @@ const VendorPortal = () => {
               rfqs={(() => {
                 // Use vendorRfqs as the source of truth for vendor-specific RFQs
                 // Convert vendorRfqs format to RFQ format expected by VendorQuoteSubmission
-                return vendorRfqs
+                return legacyVendorRfqs
                   .filter(rfq => rfq.status === "Open" || rfq.status === "open")
                   .map(vendorRfq => ({
                     id: vendorRfq.id,

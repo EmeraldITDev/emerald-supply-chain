@@ -15,7 +15,9 @@ import {
   Calendar,
   MapPin,
   Route,
+  ClipboardList,
 } from "lucide-react";
+import { canAccessRfqRequests } from "@/utils/procurementAccess";
 import { canCreateTripRequest } from "@/utils/tripRequestAccess";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth, isEmployeeRole } from "@/contexts/AuthContext";
@@ -111,6 +113,25 @@ export function AppSidebar() {
       ],
     },
   ];
+
+  /**
+   * Multi-line RFQ module: designated requisition creators, PM / SCD and the
+   * read-only executive / chairman. Slotted into "Operations" when the role has
+   * one, otherwise after the first group.
+   */
+  const withRfqNav = <G extends { label: string; items: { title: string; url: string; icon?: unknown }[] }>(
+    groups: G[],
+  ): G[] => {
+    if (!canAccessRfqRequests(getScmRole(user), user)) return groups;
+    if (groups.some((g) => g.items.some((i) => i.url === "/rfq-requests"))) return groups;
+    const rfqItem = { title: "RFQs", url: "/rfq-requests", icon: ClipboardList };
+    const ops = groups.findIndex((g) => g.label === "Operations");
+    if (ops >= 0) {
+      return groups.map((g, i) => (i === ops ? { ...g, items: [g.items[0], rfqItem, ...g.items.slice(1)] } : g));
+    }
+    const rfqGroup = { label: "Procurement", items: [rfqItem] } as unknown as G;
+    return groups.length ? [groups[0], rfqGroup, ...groups.slice(1)] : [rfqGroup];
+  };
 
   // Role-based navigation structure
   const getNavigationGroups = () => {
@@ -349,7 +370,7 @@ export function AppSidebar() {
     return [];
   };
 
-  const navigationGroups = getNavigationGroups();
+  const navigationGroups = withRfqNav(getNavigationGroups());
 
   return (
     <Sidebar collapsible="icon">

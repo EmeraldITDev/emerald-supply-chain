@@ -81,3 +81,37 @@ export function resolveProcurementOverviewMode(
     canManageProcurement: !isOverviewOnly,
   };
 }
+
+// ── Multi-line RFQ module (/rfq-requests) ─────────────────────────────────
+
+type RfqAccessUser = {
+  is_admin?: boolean;
+  designatedRequisitionCreator?: boolean;
+} | null | undefined;
+
+/** Only the department's designated requisition creator raises RFQs. */
+export function canCreateRfq(user: RfqAccessUser): boolean {
+  return Boolean(user?.designatedRequisitionCreator);
+}
+
+/** PM / SCD (or admin) review, assign vendors, issue and award RFQs. */
+export function isRfqReviewer(role?: string | null, user?: RfqAccessUser): boolean {
+  if (hasAdminAccess(user)) return true;
+  return role != null && (PROCUREMENT_OPERATOR_ROLES as readonly string[]).includes(role);
+}
+
+/** Supply Chain Director (or admin) — approves PM awards. */
+export function isRfqScd(role?: string | null, user?: RfqAccessUser): boolean {
+  if (hasAdminAccess(user)) return true;
+  return role === "supply_chain_director" || role === "supply_chain";
+}
+
+/** Who sees the RFQs module: creators, reviewers, and read-only executive / chairman. */
+export function canAccessRfqRequests(role?: string | null, user?: RfqAccessUser): boolean {
+  return (
+    canCreateRfq(user) ||
+    isRfqReviewer(role, user) ||
+    role === "executive" ||
+    role === "chairman"
+  );
+}

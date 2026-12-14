@@ -35,6 +35,8 @@ export interface User {
   /** Public URL to a saved signature image (Supply Chain Director). */
   signature_url?: string | null;
   signatureUrl?: string | null;
+  designated_requisition_creator?: boolean;
+  designatedRequisitionCreator?: boolean;
 }
 
 export interface LoginCredentials {
@@ -448,7 +450,9 @@ export interface Vendor {
   /** Set by backend when business onboarding fields are complete. */
   profile_completed?: boolean;
   /** How the vendor entered the system (`manual_po` = created via inline PO supplier). */
-  onboarding_source?: 'registration' | 'invite' | 'manual_po';
+  onboarding_source?: 'registration' | 'invite' | 'manual_po' | 'rfq_external' | string | null;
+  /** RFQ-added external vendor with no portal account. */
+  isUnregistered?: boolean;
   onboarding_email_sent_at?: string | null;
   bankName?: string;
   bank_name?: string;

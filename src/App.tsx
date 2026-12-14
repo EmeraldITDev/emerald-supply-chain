@@ -52,6 +52,9 @@ import {
   SRFDetailPage,
   PODetailPage,
   RFQDetailPage,
+  RfqRequests,
+  RfqRequestForm,
+  RfqRequestWorkspace,
   TripDetailPage,
   TripRequestDetailPage,
   JourneyFeedbackPage,
@@ -141,6 +144,11 @@ const AppRoutes = () => {
           <Route path="/srfs/:id" element={<ProtectedRoute><SRFDetailPage /></ProtectedRoute>} />
           <Route path="/pos/:id" element={<ProtectedRoute><PODetailPage /></ProtectedRoute>} />
           <Route path="/rfqs/:id" element={<ProtectedRoute><RFQDetailPage /></ProtectedRoute>} />
+          {/* Multi-line RFQ module (designated creators → PM/SCD review → vendors → award → PO drafts) */}
+          <Route path="/rfq-requests" element={<ProtectedRoute><RfqRequests /></ProtectedRoute>} />
+          <Route path="/rfq-requests/new" element={<ProtectedRoute><RfqRequestForm /></ProtectedRoute>} />
+          <Route path="/rfq-requests/:id/edit" element={<ProtectedRoute><RfqRequestForm /></ProtectedRoute>} />
+          <Route path="/rfq-requests/:id" element={<ProtectedRoute><RfqRequestWorkspace /></ProtectedRoute>} />
           <Route path="/trip-requests/:id" element={<ProtectedRoute><TripRequestDetailPage /></ProtectedRoute>} />
           <Route path="/trips/:id" element={<ProtectedRoute><TripDetailPage /></ProtectedRoute>} />
           {/* Public-after-auth deep link used by the passenger feedback notification. */}

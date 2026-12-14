@@ -16,6 +16,8 @@ import { getDisplayId } from "@/utils/displayId";
 type SearchItem = GlobalSearchResult & {
   /** Extra haystack text for client-side matching (vendor, requester, etc.). */
   _keywords?: string;
+  /** RFQs: `multi_line` RFQs open in the RFQ workspace. */
+  rfq_type?: string;
 };
 
 const CATEGORY_ORDER = ["Procurement", "Vendors", "Inventory", "Logistics", "Other"];
@@ -114,7 +116,10 @@ export function GlobalSearch() {
     const displayId = getDisplayId(r) || r.id;
     if (t === "mrf") return `/mrfs/${encodeURIComponent(r.id)}`;
     if (t === "po") return `/pos/${encodeURIComponent(r.id)}`;
-    if (t === "rfq") return `/rfqs/${encodeURIComponent(r.id)}`;
+    if (t === "rfq")
+      return r.rfq_type === "multi_line"
+        ? `/rfq-requests/${encodeURIComponent(r.id)}`
+        : `/rfqs/${encodeURIComponent(r.id)}`;
     // SRF has no standalone detail route — deep-link into Procurement.
     if (t === "srf")
       return `/procurement?tab=srf&srf=${encodeURIComponent(displayId)}`;

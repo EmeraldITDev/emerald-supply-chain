@@ -7,6 +7,7 @@ const LIST_CACHE_ROOTS = [
   queryKeys.pos.all,
   queryKeys.vendors.all,
   queryKeys.rfqs.all,
+  queryKeys.rfqRequests.all,
   queryKeys.srfs.all,
   queryKeys.users.all,
   queryKeys.reports.all,

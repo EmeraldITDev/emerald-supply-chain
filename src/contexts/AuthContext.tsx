@@ -39,6 +39,8 @@ export interface AuthUser {
   employeeId?: number;
   signature_url?: string | null;
   is_admin?: boolean;
+  /** Department's designated requisition creator (may raise multi-line RFQs). */
+  designatedRequisitionCreator?: boolean;
 }
 
 function mapAuthUserFromApi(data: User): AuthUser {
@@ -57,6 +59,9 @@ function mapAuthUserFromApi(data: User): AuthUser {
     employeeId: data.employeeId,
     signature_url: d.signature_url ?? d.signatureUrl ?? null,
     is_admin: !!(data as any).is_admin,
+    designatedRequisitionCreator: !!(
+      data.designatedRequisitionCreator ?? data.designated_requisition_creator
+    ),
   };
 }
 

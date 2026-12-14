@@ -39,6 +39,9 @@ export const MRFDetailPage = lazyPage(() => import("@/pages/details/MRFDetailPag
 export const SRFDetailPage = lazyPage(() => import("@/pages/details/SRFDetailPage"));
 export const PODetailPage = lazyPage(() => import("@/pages/details/PODetailPage"));
 export const RFQDetailPage = lazyPage(() => import("@/pages/details/RFQDetailPage"));
+export const RfqRequests = lazyPage(() => import("@/pages/rfq/RfqRequests"));
+export const RfqRequestForm = lazyPage(() => import("@/pages/rfq/RfqRequestForm"));
+export const RfqRequestWorkspace = lazyPage(() => import("@/pages/rfq/RfqRequestWorkspace"));
 export const TripDetailPage = lazyPage(() => import("@/pages/details/TripDetailPage"));
 export const TripRequestDetailPage = lazyPage(() => import("@/pages/details/TripRequestDetailPage"));
 export const JourneyFeedbackPage = lazyPage(() => import("@/pages/details/JourneyFeedbackPage"));

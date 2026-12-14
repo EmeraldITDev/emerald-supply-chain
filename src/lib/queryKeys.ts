@@ -28,6 +28,13 @@ export const queryKeys = {
     all: ['rfqs'] as const,
     list: (params: Record<string, unknown>) => ['rfqs', 'list', params] as const,
   },
+  rfqRequests: {
+    all: ['rfq-requests'] as const,
+    meta: () => ['rfq-requests', 'meta'] as const,
+    list: (params: Record<string, unknown>) => ['rfq-requests', 'list', params] as const,
+    detail: (id: string) => ['rfq-requests', 'detail', id] as const,
+    recommendations: (id: string) => ['rfq-requests', 'recommendations', id] as const,
+  },
   srfs: {
     all: ['srfs'] as const,
     list: (params: Record<string, unknown>) => ['srfs', 'list', params] as const,

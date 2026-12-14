@@ -2378,7 +2378,7 @@ export const quotationEvaluationApi = {
 };
 
 // Helper function for vendor API requests (uses vendorAuthToken)
-async function vendorApiRequest<T>(
+export async function vendorApiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
