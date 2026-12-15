@@ -2,7 +2,7 @@
 
 Web app for Emerald's Supply Chain Management (SCM) platform: procurement, vendors, logistics, warehouse and reporting.
 
-Backend API: [`supply-chain-backend`](../../Backend/supply-chain-backend) (Laravel).
+Backend API: [`supply-chain-backend`](../supply-chain-backend) (Laravel).
 
 ## Tech stack
 
@@ -64,8 +64,8 @@ tests/          Playwright specs
 
 ## Deployment
 
-Hosted on **Vercel**. `vercel.json` rewrites every route to `index.html` so client-side routing works. The backend endpoint is defined in [`src/config/api.ts`](src/config/api.ts); changing it requires rebuilding and deploying the frontend.
+Hosted on **cPanel**. The deployment workflow builds the Vite output and uploads it over FTPS to the SCM cPanel site. `vercel.json` is retained as a legacy configuration artifact and is not the active SCM production deployment path. The backend endpoint is defined in [`src/config/api.ts`](src/config/api.ts); changing it requires rebuilding and deploying the frontend.
 
-Every push and pull request to `main` runs the Playwright tests in GitHub Actions (`.github/workflows/playwright.yml`).
+Playwright tests are configured in `playwright.config.ts` and live under `tests/`. The repository currently contains a cPanel deployment workflow but no dedicated Playwright GitHub Actions workflow; CI enforcement remains a governance gap.
 
 Changes made in Lovable are committed to this repository automatically.
