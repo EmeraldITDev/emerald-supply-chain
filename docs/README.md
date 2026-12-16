@@ -11,6 +11,10 @@ Backend product rules, workflow states, permissions, database behavior and integ
 - `operations/environment-matrix.md` — verified frontend environments and deployment boundaries.
 - `../.lovable/plan/` — historical implementation plans; these are not current requirements without owner confirmation.
 - `src/App.tsx` — implemented route registry.
+- `architecture/frontend-architecture.md` — frontend shell, route groups and verified boundaries.
+- `architecture/shared-component-map.md` — shared component and hook impact map.
+- `architecture/api-dependencies.md` — frontend service-to-backend dependency map.
+- `architecture/technical-requirements.md` — frontend stack and environment requirements.
 - `playwright.config.ts` and `tests/` — E2E configuration and coverage.
 
 ## Status conventions
