@@ -15,6 +15,10 @@ Backend product rules, workflow states, permissions, database behavior and integ
 - `architecture/shared-component-map.md` — shared component and hook impact map.
 - `architecture/api-dependencies.md` — frontend service-to-backend dependency map.
 - `architecture/technical-requirements.md` — frontend stack and environment requirements.
+- `../../supply-chain-backend/docs/governance/roles-permissions.md` — backend-owned roles and action authorization; do not duplicate it in frontend docs.
+- `../../supply-chain-backend/docs/governance/workflow-states.md` — backend-owned workflow state contract and legacy mappings.
+- `../../supply-chain-backend/docs/governance/notifications.md` — backend-owned notification triggers and recipient policy.
+- `../../supply-chain-backend/docs/architecture/data-lifecycle.md` — backend-owned lifecycle and integration boundaries.
 - `playwright.config.ts` and `tests/` — E2E configuration and coverage.
 
 ## Status conventions
