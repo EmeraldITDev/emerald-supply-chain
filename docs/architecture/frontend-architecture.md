@@ -45,5 +45,5 @@ flowchart TD
 
 - ESLint baseline is documented as 698 errors and 94 warnings; no mass cleanup is included here.
 - `tsc --noEmit -p tsconfig.app.json` has a missing `vitest` module in a test file and a role-parity fixture missing `User.role`.
-- Production build has previously passed, but a later local rerun was blocked by the installed `@swc/core` native binding; this is an environment/dependency installation issue, not a documented application result.
+- Production build passed after restoring dependencies with the existing lockfile. The earlier `@swc/core` native-binding failure was an environment/dependency installation issue; it is not evidence of an application build failure.
 - No frontend Playwright CI workflow is present in the repository.
