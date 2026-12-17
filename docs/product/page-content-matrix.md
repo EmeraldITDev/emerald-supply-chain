@@ -16,6 +16,21 @@ Backend business rules are owned by `../../supply-chain-backend/docs/product/pro
 | Projects/budget | Projects, plans, allocations, budgets and dashboard summaries | Create/edit/view, monitor and report | Project/budget APIs and shared tables | Current implementation incomplete; future enforcement not assumed |
 | Vendor-facing | Vendor registration, RFQ/quote/invoice submission and success | Register, quote, upload documents, submit invoice | Vendor components and API | Validation, pending review, success, error |
 
+## Page-level content map
+
+| Page | Primary sections | Labels/actions evidenced | Content source |
+|---|---|---|---|
+| `/procurement` | MRF/RFQ/PO tabs, filters, price comparison, vendor, PO and integration panels | Generate, revise, sign, delete, sync, open record | `Procurement`, `procurementApi`, related components |
+| `/mrfs/:id`, `/srfs/:id` | Identity, lines/service details, progress, approvals, documents | Edit, submit, approve/reject/revise, document actions | Detail pages and procurement APIs |
+| `/pos/:id` | PO identity, terms/payment plan, supplier, lines, signatures, delivery, Finance AP | Edit, sign, delete, sync, delivery/GRN actions | `PODetailPage`, procurement/payment/document APIs |
+| `/rfq-requests/:id` | RFQ metadata, lines/vendors, quotations, evaluation, recommendations, documents | Assign, import/edit, quote upload, evaluate, confirm | `RfqRequestWorkspace`, RFQ APIs |
+| `/vendors`, `/vendors/:id` | Directory, identity, compliance, mappings, activity | Search, review, reconcile, controlled import | Vendors pages and vendor/QuickBooks APIs |
+| `/vendors/registration/:id` | Registration evidence, documents, comments, state | Approve, reject, clarify, document review | `VendorRegistrationReview` and registration APIs |
+| `/chairman`, `/supply-chain`, `/executive` | Attention queues, counts, dashboards, drill-down sheets | Open record, permitted workflow action | Dashboard pages and dashboard services |
+| `/accounts-payable` | Invoices, payment schedules, sync/reconciliation status | Review, reconcile, export/detail where exposed | Finance pages and finance APIs |
+
+This matrix records labels and content sources visible in the implemented page architecture; exact database columns and API payloads remain backend-owned and are not invented here.
+
 ## Cross-cutting UI requirements
 
 - Preserve notification deep links and the originating tab/filter where implemented by `useBackNavigation` and route state.

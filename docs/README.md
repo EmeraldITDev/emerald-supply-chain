@@ -18,7 +18,13 @@ Backend product rules, workflow states, permissions, database behavior and integ
 - `product/page-inventory.md` — route-to-component inventory and page specification coverage.
 - `product/page-content-matrix.md` — page sections, actions, dependencies and UI states.
 - `product/navigation-map.md` — primary and record navigation behavior.
-- `pages/` — dedicated route-group specifications for the implemented portal pages.
+- `pages/README.md` — dedicated route-level specification index for every implemented route.
+- `pages/` — dedicated page specifications; grouped legacy documents remain cross-reference summaries.
+- `design/branding-design-brief.md` — existing brand expression and evidence boundaries.
+- `design/design-system.md` — measured tokens and shared UI primitives.
+- `design/visual-fidelity-specification.md` — visual review baseline and capture requirements.
+- `design/component-state-specification.md` — loading, empty, error, permission and action states.
+- `design/responsive-layout-specification.md` — verified shell breakpoints and responsive patterns.
 - `../../supply-chain-backend/docs/governance/roles-permissions.md` — backend-owned roles and action authorization; do not duplicate it in frontend docs.
 - `../../supply-chain-backend/docs/governance/workflow-states.md` — backend-owned workflow state contract and legacy mappings.
 - `../../supply-chain-backend/docs/governance/notifications.md` — backend-owned notification triggers and recipient policy.
