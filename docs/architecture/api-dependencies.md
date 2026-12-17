@@ -19,6 +19,33 @@
 | `financeRoutingConfig.ts` | Finance routing/config endpoints | Finance-aware procurement views |
 | `websocket.ts` | Runtime-configured realtime channel, if enabled | Live updates where consumed |
 
+## Page and endpoint consumers
+
+| Page/component group | Services/hooks | Backend contract references |
+|---|---|---|
+| Auth and protected shell | `AuthContext`, `api.ts`, `App.tsx` | `/api/auth/*`, `/api/health`, Sanctum-protected routes; backend API Auth section |
+| MRF/SRF detail and forms | `api.ts`, `procurementApi.ts`, requester/action components | `/api/mrfs/*`, `/api/srfs/*`, workflow, documents, payment schedule and GRN routes; `MRF-*`, `SRF-*`, `PO-*` requirements |
+| Procurement and PO | `procurementApi.ts`, `paymentScheduleApi.ts`, procurement components | MRF PO-generation, PO resources, signature, delivery, Finance AP and QuickBooks status routes; `PO-*`, `FIN-*`, `QB-*` |
+| RFQ requests/workspace | `rfqRequestApi.ts`, RFQ components | `/api/rfq-requests*`, legacy RFQ/quotation routes; `RFQ-*`, `QUOTE-*` |
+| Vendors/reconciliation | `api.ts`, `pendingVendorRegistrations.ts`, QuickBooks components | Vendor registration/profile routes and guarded QuickBooks reconciliation/mapping/import routes; `VEND-*`, `QB-*` |
+| Dashboards/reports | `reportsApi.ts`, `api.ts`, `useScmKpis.ts`, dashboard components | Dashboard aggregation, MRF/PO/report/export routes; counts and list filters must remain aligned |
+| Logistics/fleet | `logisticsApi.ts` | Trips, journeys, JCC, fleet, drivers, maintenance, documents, reports and material routes; backend logistics OpenAPI subset |
+| Warehouse | `warehouseApi.ts`, `warehouseInventoryApi.ts` | `/api/warehouse/*`; warehouse role and mutation contracts |
+| Finance | `financeApReportsApi.ts`, `financeRoutingConfig.ts`, finance components | Finance AP reports/routing, payment schedules, sync and invoice routes; SCM/Finance ownership boundary |
+| Notifications | `notifications.ts`, `notificationService.ts`, `NotificationContext` | Notification list/read/email endpoints and deep-link payloads; notification policy document |
+
+## Contract assumptions and risks
+
+- `api.ts` contains a large legacy-compatible surface and multiple aliases; changing response names can affect dashboards, detail pages and action dialogs simultaneously.
+- Services normalize some status/identifier values for display. Backend canonical workflow states remain authoritative.
+- Query-cache invalidation and realtime refresh can make a successful mutation appear stale if the affected query key is not invalidated. Review `queryClient`, service mutation code and page hooks together.
+- Notification deep links may carry an MRF/SRF/PO/RFQ identifier plus tab/action intent. Detail pages must validate access and provide a safe fallback when intent is absent.
+- Finance AP and QuickBooks previews must not call write endpoints automatically. Configuration flags and backend authorization are authoritative.
+
+## Backend contract authority
+
+The backend route/controller contract is documented in `../../supply-chain-backend/docs/api/README.md` and `../../supply-chain-backend/docs/api/integration-contracts.md`. This frontend file maps consumers and assumptions only; it does not define payloads or business rules.
+
 ## Backend contract anchors
 
 - Route registry: `supply-chain-backend/routes/api.php` and `routes/api-warehouse.php`.
