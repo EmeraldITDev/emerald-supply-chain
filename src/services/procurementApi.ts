@@ -333,22 +333,30 @@ export const procurementApi = {
       return { success: true, data: { uploaded: [], failed: [] } };
     }
     const formData = new FormData();
-    documents.forEach((doc, i) => {
-      formData.append(`documents[${i}][file]`, doc.file);
-      formData.append(`documents[${i}][type]`, doc.type);
-      if (doc.remarks) formData.append(`documents[${i}][remarks]`, doc.remarks);
-    });
+    // Laravel accepts flat file/type fields for a single PFI. Keep batch indices for all other uploads.
+    if (documents.length === 1 && documents[0].type === 'pfi') {
+      const doc = documents[0];
+      formData.append('file', doc.file);
+      formData.append('type', doc.type);
+      if (doc.remarks) formData.append('remarks', doc.remarks);
+    } else {
+      documents.forEach((doc, i) => {
+        formData.append(`documents[${i}][file]`, doc.file);
+        formData.append(`documents[${i}][type]`, doc.type);
+        if (doc.remarks) formData.append(`documents[${i}][remarks]`, doc.remarks);
+      });
+    }
     try {
       const response = await fetch(
         `${API_BASE_URL}/mrfs/${encodeURIComponent(mrfId)}/procurement-documents`,
         {
           method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
           body: formData,
         },
       );
       const raw = await response.json().catch(() => ({}));
-      if (response.ok) dispatchRefresh();
+
       const payload = (raw?.data ?? raw) as Partial<UploadProcurementDocumentsResponse> & {
         // Backend returns successful uploads under `documents`.
         documents?: ProcurementDocument[];
@@ -365,10 +373,22 @@ export const procurementApi = {
       const failed: UploadProcurementDocumentsFailure[] = Array.isArray(payload?.failed)
         ? (payload.failed as UploadProcurementDocumentsFailure[])
         : [];
+      const confirmed = response.ok && raw?.success !== false && uploaded.length > 0;
+      if (confirmed) dispatchRefresh();
+      const status = response.status;
+      const validation = status === 422 && raw?.errors
+        ? Object.values(raw.errors).flat().find((v): v is string => typeof v === 'string')
+        : undefined;
+      const hint = status === 401 || status === 419 ? 'Sign in again before retrying.'
+        : status === 403 ? 'Upload blocked. Check your access or contact support.'
+        : status === 413 ? 'The server rejected the upload size.'
+        : status === 404 ? 'The request or upload route could not be found.'
+        : status === 422 ? validation || 'Check the file and document type.'
+        : 'Upload could not be confirmed. Refresh the document list before retrying.';
       return {
-        success: response.ok,
+        success: confirmed,
         data: { uploaded, failed },
-        error: raw?.error || raw?.message,
+        error: confirmed ? undefined : `HTTP ${status} — ${hint}`,
         status: response.status,
       };
     } catch (error) {
