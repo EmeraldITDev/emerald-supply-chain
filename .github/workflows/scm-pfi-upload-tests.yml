@@ -1,0 +1,17 @@
+name: SCM PFI upload client
+on:
+  push:
+    paths: ['src/services/procurementApi.ts', 'src/components/procurement/ProcurementDocumentsPanel.tsx', 'tests/pfi-upload.mjs', '.github/workflows/scm-pfi-upload-tests.yml']
+  pull_request:
+    paths: ['src/services/procurementApi.ts', 'src/components/procurement/ProcurementDocumentsPanel.tsx', 'tests/pfi-upload.mjs', '.github/workflows/scm-pfi-upload-tests.yml']
+permissions:
+  contents: read
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node tests/pfi-upload.mjs
