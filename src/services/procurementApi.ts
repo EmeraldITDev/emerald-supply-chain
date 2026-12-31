@@ -351,7 +351,7 @@ export const procurementApi = {
         `${API_BASE_URL}/mrfs/${encodeURIComponent(mrfId)}/procurement-documents`,
         {
           method: 'POST',
-          headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${token}` },
           body: formData,
         },
       );
@@ -383,6 +383,7 @@ export const procurementApi = {
         : status === 403 ? 'Upload blocked. Check your access or contact support.'
         : status === 413 ? 'The server rejected the upload size.'
         : status === 404 ? 'The request or upload route could not be found.'
+        : status === 406 ? 'The cPanel web server rejected the multipart request before Laravel processed it. Retry once; if it persists, inspect ModSecurity/Apache logs.'
         : status === 422 ? validation || 'Check the file and document type.'
         : 'Upload could not be confirmed. Refresh the document list before retrying.';
       return {
